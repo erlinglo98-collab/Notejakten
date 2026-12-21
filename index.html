@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notejakten">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Notejakten</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#1f2430;--mute:#6b7280;--line:#e5dfd3;--accent:#4f46e5;--accent-ink:#fff;--ok:#16a34a;--okbg:#dcfce7;--bad:#dc2626;--badbg:#fee2e2;--star:#f59e0b}
+@media (prefers-color-scheme:dark){:root{--bg:#14161c;--card:#1e222b;--ink:#eceef3;--mute:#9aa1b0;--line:#323846;--accent:#818cf8;--accent-ink:#14161c;--ok:#4ade80;--okbg:#14351f;--bad:#f87171;--badbg:#401a1a;--star:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{max-width:480px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+html{-webkit-text-size-adjust:100%}button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<style>
+h1{font-size:28px;margin:8px 0 4px;letter-spacing:-.5px}
+h2{font-size:18px;margin:0}
+p{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.lvl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;font:inherit;cursor:pointer}
+.lvl[disabled]{opacity:.45;cursor:not-allowed}
+.lvl .num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700}
+.lvl .t{font-weight:650}
+.lvl .s{margin-left:auto;color:var(--star);letter-spacing:1px;white-space:nowrap}
+details{margin:14px 0}
+summary{cursor:pointer;font-weight:600}
+details ul{padding-left:20px;margin:8px 0}
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.q{font-weight:650;text-align:center;margin:4px 0 8px}
+.stage{display:flex;justify-content:center;padding:6px}
+.stage svg{width:100%;max-width:340px;height:auto;color:var(--ink)}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opts.n7{grid-template-columns:repeat(4,1fr)}
+.opts.n4{grid-template-columns:repeat(2,1fr)}
+.opt{font:inherit;font-size:20px;font-weight:700;padding:14px 0;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opt:active{transform:scale(.97)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.fb{margin-top:12px;padding:12px;border-radius:12px;font-size:15px}
+.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.btn{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.end{text-align:center}
+.end .big{font-size:44px;margin:6px 0;color:var(--star);letter-spacing:4px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--line);font-size:13px;margin:0 2px}
+.sheet svg{width:100%;height:auto;color:var(--ink);display:block}
+.cap{font-size:13px;color:var(--mute);margin:8px 0 4px}
+.row{position:relative;height:70px}
+.cell{position:absolute;top:0;transform:translateX(-50%);width:40px;text-align:center}
+.in{width:40px;height:42px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:20px;font-weight:700;text-align:center;padding:0}
+.in:focus{outline:none;border-color:var(--accent)}
+.in.ok{border-color:var(--ok);background:var(--okbg)}
+.in.bad{border-color:var(--bad);background:var(--badbg)}
+.corr{display:block;font-size:14px;font-weight:700;color:var(--bad);margin-top:2px}
+.takt{display:flex;align-items:center;gap:10px}
+.takt .in{width:84px}
+.fb ul{font-size:14px}
+</style>
+
+<script>
+(function(){
+var NAMES=['C','D','E','F','G','A','B'];
+var ORD=['første','andre','tredje','fjerde','femte'];
+var CLEF={
+ g:{b:2,name:'G-nøkkel',lines:'E G B D F',spaces:'F A C E'},
+ f:{b:-10,name:'F-nøkkel',lines:'G B D F A',spaces:'A C E G'},
+ c:{b:-4,name:'C-nøkkel',lines:'F A C E G',spaces:'G B D F'}
+};
+var LEVELS=[
+ {id:1,title:'Linjene',desc:'G-nøkkel: E – G – B – D – F',kind:'lines'},
+ {id:2,title:'Mellomrommene',desc:'G-nøkkel: F – A – C – E',kind:'spaces'},
+ {id:3,title:'Over og under systemet',desc:'Hjelpelinjer og alfabetet begge veier',kind:'outside'},
+ {id:4,title:'Alle tonene',desc:'G-nøkkel: fra lav A til høy C',kind:'all'},
+ {id:5,title:'Rytme og takt',desc:'Hvor lenge varer tonen?',kind:'rhythm'},
+ {id:6,title:'Bindebue og bjelke',desc:'Noter som henger sammen',kind:'tie'},
+ {id:7,title:'F-nøkkelen',desc:'Bassnøkkelen: linjer og mellomrom',kind:'fbasic'},
+ {id:8,title:'F-nøkkelen: alle toner',desc:'Også hjelpelinjer over og under',kind:'fall'},
+ {id:9,title:'C-nøkkelen',desc:'Midtre C på midterste linje',kind:'call'},
+ {id:10,title:'Mesterprøven',desc:'Alle nøkler blandet',kind:'mix'}
+];
+var ROUND=10;
+var app=document.getElementById('app');
+var stars={};
+try{stars=JSON.parse(localStorage.getItem('notejakten3')||'{}')||{}}catch(e){}
+function save(){try{localStorage.setItem('notejakten3',JSON.stringify(stars))}catch(e){}}
+
+function yOf(n,b){return 98-(n-(b===undefined?2:b))*6}
+function noteName(n){return NAMES[((n%7)+7)%7]}
+function posText(n,clef){
+ var b=CLEF[clef||'g'].b,t=b+8,k,j;
+ if(n>=b&&n<=t)return (n-b)%2===0?ORD[(n-b)/2]+' linje nedenfra':ORD[(n-b-1)/2]+' mellomrom nedenfra';
+ if(n<b){k=b-n;return k%2===0?'på '+ORD[k/2-1]+' hjelpelinje under systemet':(k===1?'i mellomrommet under nederste linje':'i mellomrommet under '+ORD[(k-1)/2-1]+' hjelpelinje')}
+ j=n-t;return j%2===0?'på '+ORD[j/2-1]+' hjelpelinje over systemet':(j===1?'i mellomrommet over øverste linje':'i mellomrommet over '+ORD[(j-1)/2-1]+' hjelpelinje');
+}
+function noteExpl(n,clef){
+ var C=CLEF[clef||'g'],b=C.b,t=b+8,s='Det er <b>'+noteName(n)+'</b>: noten står '+posText(n,clef)+'. ',p=[],i;
+ if(n>=b&&n<=t)s+=(n-b)%2===0?'Linjene nedenfra i '+C.name+'en: '+C.lines+'.':'Mellomrommene nedenfra: '+C.spaces+'.';
+ else if(n<b){for(i=b;i>=n;i--)p.push(noteName(i));s+='Gå ett trinn om gangen nedover fra nederste linje ('+noteName(b)+'): '+p.join(' → ')+'.'}
+ else{for(i=t;i<=n;i++)p.push(noteName(i));s+='Gå ett trinn om gangen oppover fra øverste linje ('+noteName(t)+'): '+p.join(' → ')+'.'}
+ if(n===0)s+=' Dette er midtre C.';
+ return s;
+}
+function led(x,y,w){return '<line x1="'+(x-w)+'" x2="'+(x+w)+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" stroke-width="1.4"/>'}
+function clefMark(c){
+ var s='fill="none" stroke="currentColor" stroke-linecap="round"';
+ if(c==='f')return '<path d="M16,62 C16,50 46,48 46,68 C46,84 30,94 12,102" '+s+' stroke-width="4.5"/><circle cx="20" cy="62" r="5.5" fill="currentColor"/><circle cx="55" cy="56" r="3" fill="currentColor"/><circle cx="55" cy="68" r="3" fill="currentColor"/>';
+ if(c==='c')return '<rect x="8" y="50" width="5" height="48" fill="currentColor"/><rect x="16" y="50" width="1.8" height="48" fill="currentColor"/><path d="M22,74 C30,74 38,70 38,62 C38,55 31,52 28,56 C26,60 30,62 33,60" '+s+' stroke-width="3"/><path d="M22,74 C30,74 38,78 38,86 C38,93 31,96 28,92 C26,88 30,86 33,88" '+s+' stroke-width="3"/>';
+ return '<path d="M30,114 C30,120 22,120 22,114 C22,109 29,108 31,112 L33,104 C34,80 33,58 31,46 C30,36 33,29 37,29 C42,29 42,40 38,48 C32,62 20,72 22,88 C24,100 36,102 42,96 C47,90 42,80 34,80 C27,80 24,88 30,92 C34,95 39,92 38,88" '+s+' stroke-width="3.2"/>';
+}
+function base(wid,clef){
+ var h='',i;
+ for(i=0;i<5;i++)h+='<line x1="8" x2="'+wid+'" y1="'+(50+i*12)+'" y2="'+(50+i*12)+'" stroke="currentColor" stroke-width="1.4"/>';
+ return h+clefMark(clef||'g');
+}
+function glyph(x,n,kind,dir,lw,clef){
+ var b=CLEF[clef||'g'].b,y=yOf(n,b),h='',i,filled=(kind!=='whole'&&kind!=='half'),up=dir?dir==='up':n<b+4;
+ lw=lw||16;
+ if(n<=b-2)for(i=b-2;i>=n;i-=2)h+=led(x,yOf(i,b),lw);
+ if(n>=b+10)for(i=b+10;i<=n;i+=2)h+=led(x,yOf(i,b),lw);
+ h+='<ellipse cx="'+x+'" cy="'+y+'" rx="8.5" ry="6" transform="rotate(-20 '+x+' '+y+')" fill="'+(filled?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(kind==='whole'?3:2)+'"/>';
+ if(kind!=='whole'&&kind!=='head'){
+  var sx=up?x+8:x-8,ey=up?y-36:y+36;
+  h+='<line x1="'+sx+'" x2="'+sx+'" y1="'+y+'" y2="'+ey+'" stroke="currentColor" stroke-width="2"/>';
+  if(kind==='eighth')h+=up?'<path d="M'+sx+','+ey+' q14,8 10,26" fill="none" stroke="currentColor" stroke-width="3"/>':'<path d="M'+sx+','+ey+' q14,-8 10,-26" fill="none" stroke="currentColor" stroke-width="3"/>';
+ }
+ return h;
+}
+function svgWrap(h,vh,w){return '<svg viewBox="0 0 '+(w||310)+' '+(vh||150)+'" role="img" aria-label="Notesystem">'+h+'</svg>'}
+function staffSVG(n,kind,reveal,clef){
+ clef=clef||'g';
+ var b=CLEF[clef].b,x=190,y=yOf(n,b),h=base(272,clef)+glyph(x,n,kind==='note'?'quarter':kind,null,16,clef);
+ if(reveal&&kind==='note'){
+  for(var k=b;k<=b+8;k++)h+='<text x="'+((k-b)%2===0?284:302)+'" y="'+(yOf(k,b)+3.5)+'" font-size="10" text-anchor="middle" fill="currentColor" '+((k-b)%2===0?'font-weight="700" opacity=".7"':'opacity=".5"')+'>'+noteName(k)+'</text>';
+  h+='<text x="'+(x+22)+'" y="'+(y+5)+'" font-size="16" font-weight="700" fill="var(--accent)">'+noteName(n)+'</text>';
+ }
+ return svgWrap(h);
+}
+function multiSVG(list,clef){
+ var h=base(300,clef),x;
+ list.forEach(function(n,i){x=70+i*23;h+=glyph(x,n,'head',null,11,clef)+'<text x="'+x+'" y="150" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">'+noteName(n)+'</text>'});
+ return svgWrap(h,158);
+}
+function clefOnlySVG(c){return svgWrap(base(272,c))}
+function tieSVG(k1,k2){
+ var y=yOf(4),x1=130,x2=220,h=base(272)+glyph(x1,4,k1,'up')+glyph(x2,4,k2,'up');
+ h+='<path d="M'+x1+','+(y+11)+' Q'+((x1+x2)/2)+','+(y+32)+' '+x2+','+(y+11)+'" fill="none" stroke="currentColor" stroke-width="2"/>';
+ return svgWrap(h);
+}
+function beamSVG(c){
+ var y=yOf(4),h=base(290),i,x,ey=y-36,x0=90,step=34;
+ for(i=0;i<c;i++){x=x0+i*step;h+=glyph(x,4,'quarter','up')}
+ h+='<line x1="'+(x0+8)+'" x2="'+(x0+(c-1)*step+8)+'" y1="'+ey+'" y2="'+ey+'" stroke="currentColor" stroke-width="5"/>';
+ return svgWrap(h);
+}
+function nearest(letter,n,clef){
+ var b=CLEF[clef||'g'].b,best=null;
+ for(var m=b-4;m<=b+12;m++){if(noteName(m)===letter&&m!==n&&(best===null||Math.abs(m-n)<Math.abs(best-n)))best=m}
+ return best;
+}
+var KIND={whole:['hel note','åpen, uten hals'],half:['halv note','åpen, med hals'],quarter:['fjerdedel','fylt, med hals'],eighth:['åttedel','fylt, med hals og flagg']};
+var VAL={whole:4,half:2,quarter:1,eighth:.5};
+function fmt(v){return v%1===0?String(v):(v<1?'½':Math.floor(v)+'½')}
+function whyWrong(q,a){
+ if(q.hint)return q.hint(a);
+ if(q.n!==undefined){
+  var c=nearest(a,q.n,q.clef),d=q.n-c,s=Math.abs(d);
+  return 'Du svarte '+a+'. En '+a+' hadde stått '+posText(c,q.clef)+'. Denne noten ligger '+s+' trinn '+(d>0?'høyere':'lavere')+' enn det. Ett trinn er fra en linje til nærmeste mellomrom, eller omvendt.';
+ }
+ if(q.k){
+  for(var k in KIND){if(fmt(VAL[k])===a){return 'Du svarte '+a+' slag. Det er '+KIND[k][0]+' ('+KIND[k][1]+'). Denne noten er '+KIND[q.k][0]+' ('+KIND[q.k][1]+').'}}
+ }
+ return '';
+}
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+function noteQ(n,clef,named){
+ clef=clef||'g';
+ return{svg:staffSVG(n,'note',false,clef),prompt:'Hvilken tone er dette?'+(named?' ('+CLEF[clef].name+')':''),options:NAMES.slice(),answer:noteName(n),expl:noteExpl(n,clef),cols:7,key:'n'+clef+n,n:n,clef:clef};
+}
+function clefQ(){
+ var c=rnd(['g','f','c']),names={g:'G-nøkkel',f:'F-nøkkel',c:'C-nøkkel'};
+ return{svg:clefOnlySVG(c),prompt:'Hva heter denne nøkkelen?',options:['G-nøkkel','F-nøkkel','C-nøkkel'],answer:names[c],cols:4,key:'clef'+c,
+  expl:{g:'G-nøkkelen krøller seg rundt andrelinjen, som er tonen G.',f:'F-nøkkelen har to prikker rundt fjerdelinjen, som er tonen F.',c:'C-nøkkelen har to tykke streker og to buer som peker mot midterste linje. Den linjen er midtre C.'}[c]};
+}
+function rhythmQ(){
+ var k=rnd(['whole','half','quarter','eighth']);
+ return{svg:staffSVG(6,k),prompt:'Hvor mange slag varer denne noten?',options:['4','2','1','½'],answer:fmt(VAL[k]),
+  expl:KIND[k][0].charAt(0).toUpperCase()+KIND[k][0].slice(1)+': '+KIND[k][1]+'. '+fmt(VAL[k])+' slag.',cols:4,key:'r'+k,k:k};
+}
+function optSet(c,extra){
+ var o=[c];
+ extra.forEach(function(v){if(v>0&&o.indexOf(v)<0&&o.length<4)o.push(v)});
+ var f=1;while(o.length<4){if(o.indexOf(f)<0)o.push(f);f+=.5}
+ o.sort(function(a,b){return a-b});
+ return o.map(fmt);
+}
+function tieQ(){
+ var p=rnd([['half','quarter'],['half','half'],['quarter','quarter'],['whole','quarter'],['half','eighth'],['quarter','eighth'],['whole','half']]);
+ var v1=VAL[p[0]],v2=VAL[p[1]],c=v1+v2;
+ return{svg:tieSVG(p[0],p[1]),prompt:'To noter på samme tone er bundet med en bue. Hvor mange slag varer tonen totalt?',
+  options:optSet(c,[v1,c+1,c-1,c+.5]),answer:fmt(c),cols:4,key:'tie'+p.join(''),
+  expl:'Bindebuen legger sammen verdiene: '+fmt(v1)+' + '+fmt(v2)+' = <b>'+fmt(c)+'</b> slag. Tonen slås bare an én gang og holdes ut.',
+  hint:function(a){return 'Du svarte '+a+'. Buen velger ikke én av notene, den legger dem sammen til én lang tone.'}};
+}
+function beamQ(){
+ var n=rnd([2,3,4,6]),c=n/2;
+ return{svg:beamSVG(n),prompt:n+' åttedeler er bundet sammen med en bjelke. Hvor mange slag varer de til sammen?',
+  options:optSet(c,[n,c+1,c+.5,c-.5]),answer:fmt(c),cols:4,key:'beam'+n,
+  expl:'Bjelken er bare flagg for flere noter i gruppe. Hver åttedel er ½ slag, så '+n+' × ½ = <b>'+fmt(c)+'</b> slag.',
+  hint:function(a){return 'Du svarte '+a+'. En åttedel varer et halvt slag, ikke ett.'}};
+}
+var TH_TS=[
+ {p:'I 4/4-takt: hvor mange fjerdedeler er det i hver takt?',a:'4',o:['2','3','4','8'],e:'Det øverste tallet forteller hvor mange slag som er i hver takt. 4/4 gir 4 fjerdedeler.'},
+ {p:'I 3/4-takt: hvor mange fjerdedeler er det i hver takt?',a:'3',o:['2','3','4','8'],e:'3/4 betyr 3 slag i hver takt, som i en vals.'},
+ {p:'En 4/4-takt har én halv note. Hvor mange fjerdedeler trengs for å fylle resten?',a:'2',o:['1','2','3','4'],e:'4 slag minus 2 fra halvnoten er 2 slag igjen, altså 2 fjerdedeler.'},
+ {p:'Hva viser de loddrette strekene gjennom notesystemet?',a:'Takt',o:['Takt','Tonehøyde','Nøkkel','Pause'],e:'Taktstreker deler notene inn i takter.'},
+ {p:'Hvor mange åttedeler tilsvarer én fjerdedel?',a:'2',o:['1','2','3','4'],e:'En åttedel er et halvt slag, så to åttedeler blir ett slag.'}
+];
+var TH_OUT=[
+ {p:'Hva kalles den korte ekstralinjen gjennom en note utenfor de fem linjene?',a:'Hjelpelinje',o:['Hjelpelinje','Taktstrek','Bjelke','Bindebue'],e:'Toner over og under systemet får korte hjelpelinjer. Midtre C står på den første under i G-nøkkelen.'},
+ {p:'Hvilken tone kommer rett etter G i alfabetet?',a:'A',o:['A','B','F','C'],e:'Tonealfabetet stopper på G og starter på A igjen.'},
+ {p:'Du går ett trinn NEDOVER fra C. Hvilken tone kommer da?',a:'B',o:['D','B','A','G'],e:'Nedover går alfabetet baklengs: C → B → A → G.'},
+ {p:'Du går ett trinn OPPOVER fra B. Hvilken tone kommer da?',a:'C',o:['A','C','D','G'],e:'Oppover: A → B → C. Etter B kommer C.'}
+];
+var TH_TIE=[
+ {p:'Hva betyr buen mellom to noter på samme tone?',a:'Én lang tone',o:['Én lang tone','To anslag','Raskere','Pause'],e:'Bindebuen gjør to noter til én lang tone. Du slår an én gang og holder like lenge som begge til sammen.'},
+ {p:'Hva kalles den tykke streken som binder sammen flere åttedeler?',a:'Bjelke',o:['Bjelke','Bindebue','Taktstrek','Hjelpelinje'],e:'En bjelke er flagg for flere noter i gruppe.'}
+];
+var TH_CLEF=[
+ {p:'Hvilken nøkkel brukes vanligvis til venstre hånd på piano?',a:'F-nøkkel',o:['G-nøkkel','F-nøkkel','C-nøkkel'],e:'F-nøkkelen (bassnøkkelen) brukes til lave toner, som venstre hånd på piano og bassgitar.'},
+ {p:'Hvor står midtre C i F-nøkkelen?',a:'Hjelpelinje over',o:['Hjelpelinje over','Hjelpelinje under','Tredje linje','Andre linje'],e:'I F-nøkkelen står midtre C på en hjelpelinje over systemet. I G-nøkkelen står den under.'},
+ {p:'Hvor står midtre C i G-nøkkelen?',a:'Hjelpelinje under',o:['Hjelpelinje over','Hjelpelinje under','Tredje linje','Andre linje'],e:'I G-nøkkelen står midtre C på en hjelpelinje under systemet.'},
+ {p:'Hvilken tone står på midterste linje i C-nøkkelen?',a:'C',o:['C','E','F','G'],e:'C-nøkkelen peker på midtre C. Midterste linje er C.'},
+ {p:'F-nøkkelens to prikker omslutter en linje. Hvilken tone er den linjen?',a:'F',o:['F','G','B','C'],e:'Prikkene omslutter fjerdelinjen, og den er tonen F. Derav navnet.'}
+];
+function theoryQ(pool){
+ var t=rnd(pool);
+ return{svg:'',prompt:t.p,options:t.o,answer:t.a,expl:t.e,cols:4,key:'t'+t.p};
+}
+function pick(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1))}
+function inside(b){var a=[],i;for(i=b;i<=b+8;i++)a.push(i);return a}
+function makeQ(kind){
+ var r=Math.random(),cl;
+ if(kind==='lines')return noteQ(rnd([2,4,6,8,10]));
+ if(kind==='spaces')return noteQ(rnd([3,5,7,9]));
+ if(kind==='outside')return r<.8?noteQ(rnd([-2,-1,0,1,11,12,13,14])):theoryQ(TH_OUT);
+ if(kind==='all')return noteQ(pick(-2,14));
+ if(kind==='rhythm')return r<.7?rhythmQ():theoryQ(TH_TS);
+ if(kind==='tie')return r<.5?tieQ():r<.8?beamQ():theoryQ(TH_TIE);
+ if(kind==='fbasic')return r<.85?noteQ(rnd(inside(-10)),'f',true):theoryQ(TH_CLEF);
+ if(kind==='fall')return r<.8?noteQ(pick(-14,2),'f',true):theoryQ(TH_CLEF);
+ if(kind==='call')return r<.8?noteQ(r<.55?rnd(inside(-4)):pick(-8,8),'c',true):theoryQ(TH_CLEF);
+ cl=rnd(['g','f','c']);
+ return r<.5?noteQ(pick(CLEF[cl].b-4,CLEF[cl].b+12),cl):r<.62?clefQ():r<.72?rhythmQ():r<.82?tieQ():r<.88?beamQ():theoryQ(TH_TS.concat(TH_OUT,TH_TIE,TH_CLEF));
+}
+function makeRound(kind){
+ var qs=[],last='',q,t;
+ for(var i=0;i<ROUND;i++){t=0;do{q=makeQ(kind);t++}while(q.key===last&&t<20);last=q.key;qs.push(q)}
+ return qs;
+}
+
+var INTRO=[
+ function(){return '<p>Fem linjer, telt <b>nedenfra</b>. Tonene på linjene er <b>E – G – B – D – F</b>.</p><p>Den engelske huskesetningen er <i>«Every Good Boy Does Fine»</i>.</p><p>G-nøkkelen krøller seg rundt andrelinjen, og den linjen er tonen <b>G</b>. Bruk den som ankerpunkt.</p>'},
+ function(){return '<p>Mellomrommene nedenfra er <b>F – A – C – E</b>. Sammen blir det ordet «FACE».</p><p>Linje og mellomrom veksler, så hver gang du går ett trinn opp i notesystemet, går du ett skritt videre i alfabetet.</p>'},
+ function(){return '<p>Alfabetet fortsetter utenfor de fem linjene.</p><ul><li><b>Oppover</b> fra F: G, A, B, C</li><li><b>Nedover</b> fra E: D, C, B, A (alfabetet baklengs)</li></ul><p>Toner utenfor får korte ekstralinjer, <b>hjelpelinjer</b>. Står en note «på» en hjelpelinje, går linjen gjennom notehodet. <b>Midtre C</b> står på første hjelpelinje under systemet.</p><div class="stage">'+multiSVG([2,1,0,-1,-2,10,11,12,13,14])+'</div><p class="mute">Til venstre: E ned til A. Til høyre: F opp til C.</p>'},
+ function(){return '<p>Nå får du alle tonene fra lav A (to hjelpelinjer under) til høy C (to hjelpelinjer over).</p><p>Tell trinn for trinn fra et ankerpunkt: E nederst, G på andre linje, F øverst. Husk at du teller baklengs når du går nedover.</p>'},
+ function(){return '<p>Formen på noten sier hvor lenge den varer:</p><ul><li>Hel note: åpen, uten hals: <b>4 slag</b></li><li>Halv note: åpen, med hals: <b>2 slag</b></li><li>Fjerdedel: fylt, med hals: <b>1 slag</b></li><li>Åttedel: fylt, med hals og flagg: <b>½ slag</b></li></ul><p>Taktarten (som 4/4) viser hvor mange slag det er i hver takt.</p>'},
+ function(){return '<p><b>Bindebue:</b> en bue mellom to noter på samme tone gjør dem til én lang tone. Du slår an én gang og legger slagene sammen. Her: halv + fjerdedel = 3 slag.</p><div class="stage">'+tieSVG('half','quarter')+'</div><p><b>Bjelke:</b> en tykk strek som binder sammen åttedeler. Det er bare flagg for flere noter, og hver åttedel er ½ slag.</p><div class="stage">'+beamSVG(4)+'</div>'},
+ function(){return '<p><b>F-nøkkelen</b> (bassnøkkelen) brukes til lave toner, for eksempel venstre hånd på piano og bassgitar. De to prikkene omslutter fjerdelinjen, og den er tonen <b>F</b>.</p><ul><li>Linjene nedenfra: <b>G – B – D – F – A</b> («Good Boys Do Fine Always»)</li><li>Mellomrommene nedenfra: <b>A – C – E – G</b> («All Cows Eat Grass»)</li></ul><div class="stage">'+multiSVG([-10,-8,-6,-4,-2,0],'f')+'</div><p class="mute">Linjene G B D F A, og til slutt midtre C på hjelpelinjen <i>over</i> systemet.</p>'},
+ function(){return '<p>Nå også toner over og under de fem linjene i F-nøkkelen. Teller du nedover fra G på nederste linje, går du baklengs: G → F → E → D → C.</p><p>Oppover fra A på øverste linje: A → B → C. <b>Midtre C</b> står på første hjelpelinje <i>over</i> systemet, motsatt av i G-nøkkelen.</p>'},
+ function(){return '<p><b>C-nøkkelen</b> peker på midtre C. Linjen den treffer i midten, altså den midterste linjen, er tonen <b>C</b>. Den brukes blant annet for bratsj.</p><ul><li>Linjene nedenfra: <b>F – A – C – E – G</b></li><li>Mellomrommene nedenfra: <b>G – B – D – F</b></li></ul><div class="stage">'+multiSVG([-4,-2,0,2,4],'c')+'</div><p class="mute">Tell opp og ned fra midterste linje, som er C.</p>'},
+ function(){return '<p>Alle nøklene blandet: G, F og C, pluss rytme, bindebuer og bjelker. Se først på nøkkelen, og finn deretter et ankerpunkt.</p><div class="stage">'+clefOnlySVG('g')+'</div>'}
+];
+
+
+var SHEETS=[
+ {id:'S1',title:'Noteark: tonenavn',desc:'Skriv navnet på hver tone',kind:'tone',clef:'g',hint:'Skriv tonenavnet (C D E F G A B) under hver note.'},
+ {id:'S2',title:'Noteark: rytme og takt',desc:'Slag per note og taktart',kind:'rytme',clef:'g',hint:'Alle notene står i én takt. Skriv hvor mange slag hver note varer (4, 2, 1 eller 0.5), og hvilken taktart det blir (summen av slagene, for eksempel 3/4).'},
+ {id:'S3',title:'Noteark: tone og rytme',desc:'Tonenavn, slag og taktart sammen',kind:'alt',clef:'g',hint:'Skriv tonenavn og slag under hver note, og til slutt taktarten (summen av slagene, for eksempel 3/4).'},
+ {id:'S4',title:'Mesterarket',desc:'Alle nøkler, alt slått sammen',kind:'alt',clef:'any',hint:'Se først på nøkkelen. Skriv tonenavn og slag under hver note, og til slutt taktarten.'}
+];
+var PATTERNS={4:[[2,2],[2,1,1],[1,1,2],[1,2,1],[1,1,1,1],[.5,.5,1,2],[2,.5,.5,1],[1,.5,.5,1,1],[1,1,.5,.5,1]],3:[[2,1],[1,2],[1,1,1],[.5,.5,1,1],[1,.5,.5,1],[1,1,.5,.5],[2,.5,.5]],2:[[1,1],[.5,.5,1],[1,.5,.5],[.5,.5,.5,.5]]};
+var KFROM={'4':'whole','2':'half','1':'quarter','0.5':'eighth'};
+function makeSheet(def){
+ var clef=def.clef==='any'?rnd(['g','f','c']):def.clef,b=CLEF[clef].b,notes=[],ts,pat,n,last=-99,i;
+ if(def.kind==='tone'){
+  for(i=0;i<5;i++){do{n=Math.random()<.65?pick(b,b+8):pick(b-4,b+12)}while(n===last);last=n;notes.push({n:n,k:'quarter',v:1})}
+  return{clef:clef,notes:notes,kind:'tone'};
+ }
+ ts=rnd([2,3,4,4]);pat=rnd(PATTERNS[ts]);
+ pat.forEach(function(v){do{n=def.kind==='rytme'?pick(b+1,b+7):(Math.random()<.8?pick(b,b+8):pick(b-2,b+10))}while(n===last);last=n;notes.push({n:n,k:KFROM[v],v:v})});
+ return{clef:clef,notes:notes,ts:ts,kind:def.kind};
+}
+function sheetX(i){return 92+i*46}
+function sheetSVG(S){
+ var b=CLEF[S.clef].b,nt=S.notes,m=nt.length,h=base(322,S.clef),i=0,dir,sx1,sx2,y1,y2,e1,e2,up;
+ while(i<m){
+  if(nt[i].k==='eighth'&&i+1<m&&nt[i+1].k==='eighth'){
+   up=(nt[i].n+nt[i+1].n)/2<b+4;dir=up?'up':'down';
+   h+=glyph(sheetX(i),nt[i].n,'quarter',dir,16,S.clef)+glyph(sheetX(i+1),nt[i+1].n,'quarter',dir,16,S.clef);
+   sx1=sheetX(i)+(up?8:-8);sx2=sheetX(i+1)+(up?8:-8);
+   e1=yOf(nt[i].n,b)+(up?-36:36);e2=yOf(nt[i+1].n,b)+(up?-36:36);
+   h+='<line x1="'+sx1+'" x2="'+sx2+'" y1="'+e1+'" y2="'+e2+'" stroke="currentColor" stroke-width="5"/>';
+   i+=2;
+  }else{h+=glyph(sheetX(i),nt[i].n,nt[i].k,null,16,S.clef);i++}
+ }
+ h+='<line x1="306" x2="306" y1="50" y2="98" stroke="currentColor" stroke-width="2"/>';
+ return svgWrap(h,150,340);
+}
+function cellsRow(S,r,label){
+ var h='<div class="cap">'+label+'</div><div class="row">';
+ S.notes.forEach(function(n,i){
+  h+='<div class="cell" style="left:'+(sheetX(i)/340*100)+'%"><input class="in" data-r="'+r+'" data-i="'+i+'" maxlength="'+(r==='t'?2:4)+'" '+(r==='t'?'autocapitalize="characters" ':'inputmode="decimal" ')+'autocomplete="off" autocorrect="off" spellcheck="false" aria-label="'+(r==='t'?'Tone':'Slag')+' for note '+(i+1)+'"><span class="corr"></span></div>';
+ });
+ return h+'</div>';
+}
+var SH=null;
+function startSheet(i){
+ var d=SHEETS[i];
+ SH={i:i,def:d,sheet:makeSheet(d),checked:false};
+ var S=SH.sheet,h='<div class="card"><h2>'+d.title+'</h2><p class="mute">'+d.hint+'</p>'+(d.clef!=='any'&&d.kind==='tone'?'':'')+'<div class="sheet">'+sheetSVG(S);
+ if(S.kind==='tone'||S.kind==='alt')h+=cellsRow(S,'t','Tonenavn');
+ if(S.kind==='rytme'||S.kind==='alt')h+=cellsRow(S,'b','Slag (4, 2, 1 eller 0.5)');
+ if(S.kind!=='tone')h+='<div class="cap">Taktart</div><div class="takt"><input class="in" data-r="k" data-i="0" maxlength="4" inputmode="text" placeholder="?/4" autocomplete="off" spellcheck="false" aria-label="Taktart"></div>';
+ h+='</div><div id="res"></div><button class="btn" id="chk">Sjekk svar</button><button class="btn alt" id="nw">Nytt ark</button><button class="btn alt" id="hm">Til menyen</button></div>';
+ app.innerHTML=h;
+ var ins=Array.prototype.slice.call(app.querySelectorAll('.in'));
+ ins.forEach(function(el,k){
+  el.addEventListener('input',function(){if(el.dataset.r==='t'&&el.value.length>=1&&ins[k+1])ins[k+1].focus()});
+  el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(ins[k+1])ins[k+1].focus();else checkSheet()}});
+ });
+ if(ins[0])ins[0].focus();
+ document.getElementById('chk').onclick=checkSheet;
+ document.getElementById('nw').onclick=function(){startSheet(i)};
+ document.getElementById('hm').onclick=menu;
+}
+function parseBeat(s){s=String(s).trim().replace(',','.').replace('½','.5');if(s==='1/2')return .5;if(s==='')return NaN;return Number(s)}
+function parseTakt(s){var m=String(s).replace(/\s/g,'').match(/^(\d)(?:[\/:\-]4)?$/);return m?+m[1]:NaN}
+function checkSheet(){
+ if(!SH||SH.checked)return;SH.checked=true;
+ var S=SH.sheet,total=0,right=0,notes=[],sum=0;
+ S.notes.forEach(function(n){sum+=n.v});
+ app.querySelectorAll('.in').forEach(function(el){
+  var r=el.dataset.r,i=+el.dataset.i,ok,corr,why,v=el.value.trim(),sib=el.parentNode.querySelector('.corr');
+  if(r==='t'){
+   var u=v.toUpperCase(),n=S.notes[i];corr=noteName(n.n);ok=(u===corr)||(u==='H'&&corr==='B');
+   if(!ok)notes.push('<li>Tone '+(i+1)+': '+noteExpl(n.n,S.clef)+'</li>');
+  }else if(r==='b'){
+   var n2=S.notes[i];corr=fmt(n2.v);ok=parseBeat(v)===n2.v;
+   if(!ok)notes.push('<li>Slag '+(i+1)+': '+KIND[n2.k][0].charAt(0).toUpperCase()+KIND[n2.k][0].slice(1)+' ('+KIND[n2.k][1]+') varer '+corr+' slag.</li>');
+  }else{
+   corr=S.ts+'/4';ok=parseTakt(v)===S.ts;
+   if(!ok)notes.push('<li>Taktart: slagene er '+S.notes.map(function(n){return fmt(n.v)}).join(' + ')+' = '+sum+', så taktarten er <b>'+S.ts+'/4</b>. Det øverste tallet er antall slag i hver takt.</li>');
+  }
+  total++;if(ok)right++;
+  el.disabled=true;el.classList.add(ok?'ok':'bad');
+  if(!ok&&sib)sib.textContent=corr;
+  else if(!ok)el.parentNode.insertAdjacentHTML('beforeend','<span class="corr" style="display:inline;margin-left:8px">'+corr+'</span>');
+ });
+ var pct=Math.round(right/total*100),st=pct>=90?3:pct>=70?2:pct>=50?1:0;
+ if(st>0){stars[SH.def.id]=Math.max(stars[SH.def.id]||0,st);save()}
+ document.getElementById('res').innerHTML='<div class="fb '+(pct>=70?'ok':'bad')+'" style="margin-top:12px"><b>'+right+' av '+total+' riktige</b> '+starStr(st)+(notes.length?'<ul style="padding-left:18px;margin:8px 0 0">'+notes.join('')+'</ul>':'<p>Feilfritt!</p>')+'</div>';
+ document.getElementById('chk').style.display='none';
+ document.getElementById('res').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+var G=null;
+function starStr(n){return '★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n)}
+function unlocked(i){return i===0||(stars[LEVELS[i-1].id]||0)>=1}
+
+function menu(){
+ var h='<h1>Notejakten 🎼</h1><p class="mute">Lær å lese noter. Velg et nivå, svar på ti spørsmål og behold minst ett liv. Vi bruker de engelske tonenavnene: C D E F G A B.</p>';
+ h+='<details class="card"><summary>Norsk H = engelsk B</summary><p>Vi bruker engelske tonenavn: C D E F G A B. I norske notebøker heter B-en «H», og «B» betyr der B♭ (en halv tone lavere). Møter du norske akkorder: Hm = Bm, og B = B♭.</p></details>';
+ h+='<details class="card" style="margin-top:10px"><summary>Hurtigguide</summary><ul><li>G-nøkkel, linjer: <b>E G B D F</b>, mellomrom: <b>F A C E</b></li><li>F-nøkkel, linjer: <b>G B D F A</b>, mellomrom: <b>A C E G</b></li><li>C-nøkkel, linjer: <b>F A C E G</b> (midten er C)</li><li>Over F: G A B C. Under E: D C B A</li><li>Midtre C: hjelpelinje under (G-nøkkel), over (F-nøkkel)</li><li>Hel note 4 slag, halv 2, fjerdedel 1, åttedel ½</li><li>Bindebue: legg sammen slagene</li></ul></details>';
+ LEVELS.forEach(function(l,i){
+  var u=unlocked(i);
+  h+='<button class="lvl" data-lvl="'+i+'"'+(u?'':' disabled')+'><span class="num">'+l.id+'</span><span><div class="t">'+l.title+'</div><div class="mute">'+(u?l.desc:'Lås opp ved å klare forrige nivå')+'</div></span><span class="s">'+(u?starStr(stars[l.id]||0):'🔒')+'</span></button>';
+ });
+ h+='<h2 style="margin:24px 0 2px">Noteark</h2><p class="mute">Flere noter på ett ark. Skriv svaret i boksene under notene.</p>';
+ SHEETS.forEach(function(d,i){h+='<button class="lvl" data-sheet="'+i+'"><span class="num">'+d.id.charAt(1)+'</span><span><div class="t">'+d.title+'</div><div class="mute">'+d.desc+'</div></span><span class="s">'+starStr(stars[d.id]||0)+'</span></button>'});
+ app.innerHTML=h;
+}
+function start(i){
+ var l=LEVELS[i];
+ app.innerHTML='<div class="card"><h2>Nivå '+l.id+': '+l.title+'</h2>'+INTRO[i]()+'<button class="btn" id="go">Start</button><button class="btn alt" id="back">Tilbake</button></div>';
+ document.getElementById('go').onclick=function(){begin(i)};
+ document.getElementById('back').onclick=menu;
+}
+function begin(i){
+ var l=LEVELS[i];
+ G={i:i,l:l,qs:makeRound(l.kind),idx:0,lives:3,score:0,streak:0,done:false};
+ question();
+}
+function hud(){
+ var hearts='';for(var i=0;i<3;i++)hearts+=i<G.lives?'❤️':'🖤';
+ return '<div class="hud"><span>'+hearts+'</span><span>Poeng '+G.score+(G.streak>=3?' 🔥'+G.streak:'')+'</span></div><div class="bar"><i style="width:'+(G.idx/ROUND*100)+'%"></i></div>';
+}
+function question(){
+ var q=G.qs[G.idx];
+ var h=hud()+'<div class="card"><div class="q">'+(G.idx+1)+'/'+ROUND+' · '+q.prompt+'</div>'+(q.svg?'<div class="stage">'+q.svg+'</div>':'')+'<div class="opts n'+(q.cols===7?7:4)+'" id="opts">';
+ q.options.forEach(function(o){h+='<button class="opt" data-a="'+o+'">'+o+'</button>'});
+ h+='</div><div id="fb"></div></div>';
+ app.innerHTML=h;
+ G.done=false;
+}
+function answer(a){
+ if(G.done)return;G.done=true;
+ var q=G.qs[G.idx],ok=a===q.answer;
+ document.querySelectorAll('.opt').forEach(function(b){
+  b.disabled=true;
+  if(b.dataset.a===q.answer)b.classList.add('ok');
+  else if(b.dataset.a===a)b.classList.add('bad');
+ });
+ if(ok){G.streak++;G.score+=10+Math.min(G.streak-1,5)*2}
+ else{G.streak=0;G.lives--}
+ var last=G.idx===ROUND-1,over=G.lives<=0;
+ var fb=document.getElementById('fb');
+ if(q.n!==undefined){var st=app.querySelector('.stage');if(st)st.innerHTML=staffSVG(q.n,'note',true,q.clef)}
+ var why=ok?'':whyWrong(q,a);
+ fb.innerHTML='<div class="fb '+(ok?'ok':'bad')+'"><b>'+(ok?rnd(['Riktig!','Helt rått!','Der satt den!','Presist!']):'Ikke helt.')+'</b> '+(why?'<p>'+why+'</p>':'')+'<p>'+q.expl+'</p></div><button class="btn" id="next">'+(over||last?'Se resultat':'Neste →')+'</button>';
+ var nb=document.getElementById('next');nb.focus();
+ nb.onclick=function(){if(over||last){finish(!over)}else{G.idx++;question()}};
+ var s='';for(var i=0;i<3;i++)s+=i<G.lives?'❤️':'🖤';
+ var sp=app.querySelectorAll('.hud span');
+ sp[0].textContent=s;
+ sp[1].textContent='Poeng '+G.score+(G.streak>=3?' 🔥'+G.streak:'');
+}
+function finish(win){
+ var lost=3-G.lives,st=win?(lost===0?3:lost===1?2:1):0;
+ if(win){stars[G.l.id]=Math.max(stars[G.l.id]||0,st);save()}
+ var h='<div class="card end"><h2>'+(win?'Nivå klart!':'Ikke denne gangen')+'</h2><div class="big">'+(win?starStr(st):'☆☆☆')+'</div><p><b>'+G.score+'</b> poeng</p><p class="mute">'+(win?(st===3?'Feilfritt. Du leser noter!':'Prøv igjen for å nå tre stjerner.'):'Du ble tom for liv. Les forklaringene og prøv på nytt.')+'</p>';
+ h+='<button class="btn" id="again">Spill igjen</button>';
+ if(win&&G.i<LEVELS.length-1)h+='<button class="btn alt" id="nextlvl">Neste nivå</button>';
+ h+='<button class="btn alt" id="home">Til menyen</button></div>';
+ app.innerHTML=h;
+ var i=G.i;
+ document.getElementById('again').onclick=function(){begin(i)};
+ var nl=document.getElementById('nextlvl');if(nl)nl.onclick=function(){start(i+1)};
+ document.getElementById('home').onclick=menu;
+}
+app.addEventListener('click',function(e){
+ var t=e.target.closest('button');if(!t)return;
+ if(t.dataset.sheet!==undefined)startSheet(+t.dataset.sheet);
+ else if(t.dataset.lvl!==undefined&&!t.disabled)start(+t.dataset.lvl);
+ else if(t.classList.contains('opt'))answer(t.dataset.a);
+});
+menu();
+})();
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
