@@ -360,7 +360,7 @@ function tab(sp){
  return '<svg viewBox="0 0 '+W+' 108" role="img" aria-label="Tabulatur">'+h+'</svg>';
 }
 var CHORD={
- C:[-1,3,2,0,1,0],G:[3,2,0,0,0,3],D:[-1,-1,0,2,3,2],Am:[-1,0,2,2,1,0],Em:[0,2,2,0,0,0],E:[0,2,2,1,0,0],A:[-1,0,2,2,2,0],Dm:[-1,-1,0,2,3,1]
+ C:[-1,3,2,0,1,0],G:[3,2,0,0,0,3],D:[-1,-1,0,2,3,2],Am:[-1,0,2,2,1,0],Em:[0,2,2,0,0,0],E:[0,2,2,1,0,0],A:[-1,0,2,2,2,0],Dm:[-1,-1,0,2,3,1],G7:[3,2,0,0,0,1],C7:[-1,3,2,3,1,0],D7:[-1,-1,0,2,1,2],A7:[-1,0,2,0,2,0],E7:[0,2,0,1,0,0],B7:[-1,2,1,2,0,2]
 };
 function chordDiagram(name,x0,y0,hide){
  var sh=CHORD[name],h='',i,gx=14,gy=16,gx0=x0+18;
@@ -583,7 +583,7 @@ Q.tab=function(){
 var CHN=['C','G','D','Am','Em','E','A','Dm'];
 Q.chordDiag=function(pool){
  var nm=rnd(pool||CHN);
- return mc('Hvilken akkord viser diagrammet?',nm,CHN,'Prikkene viser hvor fingrene står, o betyr åpen streng og × betyr at strengen ikke skal spilles.',chordRow([nm],true),4);
+ return mc('Hvilken akkord viser diagrammet?',nm,(pool&&pool.length>=4)?pool:CHN.concat(pool||[]),'Prikkene viser hvor fingrene står, o betyr åpen streng og × betyr at strengen ikke skal spilles.',chordRow([nm],true),4);
 };
 var GST=[{n:-5,s:6},{n:-2,s:5},{n:1,s:4},{n:4,s:3},{n:6,s:2},{n:9,s:1}];
 Q.guitarStaff=function(){
@@ -900,6 +900,318 @@ var PRACTICE=[
  {id:'p11',title:'Alt blandet',icon:'🏆',color:'yellow',gens:ALL[ALL.length-1].final.gens}
 ];
 
+/* ===== Piano, blues, boogie-woogie, country og gitar ===== */
+function PL(title,html,vis){return {t:'play',title:title,html:html,vis:vis||''}}
+var WH={0:'C',2:'D',4:'E',5:'F',7:'G',9:'A',11:'B'};
+function pk(hl,lbl,o,lab){return piano({o:o||1,hl:hl,lbl:lbl||{},lab:lab||'white'})}
+function hlset(arr,c){var o={};arr.forEach(function(s){o[s]=c||HL});return o}
+var FNAME=['tommel','pekefinger','langfinger','ringfinger','lillefinger'];
+
+/* --- nye tekstbanker --- */
+BK.pkeys=[
+ ['Hvilken tone står rett foran gruppen med to svarte tangenter?','C',['D','E','F','G','A','B'],'C ligger alltid til venstre for de to svarte tangentene. Ser du to svarte i en gruppe, finner du C rett til venstre.'],
+ ['Hvilken tone står rett foran gruppen med tre svarte tangenter?','F',['C','D','E','G','A','B'],'F ligger til venstre for gruppen med tre svarte. Mellom E og F er det ingen svart tangent.'],
+ ['Hvor mange svarte tangenter er det i hver oktav?','5',['3','4','6','7'],'To pluss tre svarte tangenter, altså 5, og sju hvite. Til sammen 12 tangenter per oktav.'],
+ ['Hva kaller vi C som ligger nær midten av pianoet?','Midtre C',['Høy C','Lav C','Første C'],'Midtre C er referansepunktet. Den står på en hjelpelinje mellom høyre og venstre hånds system.'],
+ ['Hvilken tone ligger mellom de to svarte tangentene i gruppen med to?','D',['C','E','F','G'],'Den hvite tangenten midt mellom de to svarte er D.']
+];
+BK.fingerTxt=[
+ ['Hvilken finger er nummer 1?','Tommelen',['Pekefingeren','Langfingeren','Lillefingeren'],'Fingrene nummereres fra tommelen (1) til lillefingeren (5), på begge hender.'],
+ ['Hvilken finger er nummer 5?','Lillefingeren',['Tommelen','Ringfingeren','Pekefingeren'],'Nummer 5 er alltid lillefingeren.'],
+ ['Hva er en håndstilling på piano?','Fingrene hviler på fem tangenter ved siden av hverandre',['Hånden hoppet til nye tangenter hver tone','Bare tommelen brukes','Håndflaten ligger flatt på tangentene'],'Du hviler en finger på hver av fem naboer og beveger fingrene, ikke hele hånden.'],
+ ['Hvordan bør hånden formes når du spiller?','Avrundet, som om du holder en liten ball',['Helt flat','Strakt med spente fingre','Knyttet som en neve'],'En avrundet hånd gir bevegelighet og unngår spenninger.']
+];
+BK.scaleTxt=[
+ ['Hva gjør du med tommelen i en skala?','Setter den under hånden etter 3. finger',['Holder den helt stille','Hopper over en tangent','Bruker den bare på svarte tangenter'],'Tommelen går under når hånden flytter seg, slik at du kan spille jevnt videre.'],
+ ['Hvilke tangenter er med i C-dur-skalaen?','Bare de hvite fra C til C',['Alle svarte tangenter','C, E og G','C D E G A'],'C-dur har ingen fortegn, så alle toner er hvite tangenter.']
+];
+BK.sevenths=[
+ ['Hvilke toner er C7?','C E G B♭',['C E G B','C E♭ G B♭','C F G B♭'],'C7 er C-dur (C E G) pluss en liten septim, B♭. Det gir bluesklangen.'],
+ ['Hvilke toner er G7?','G B D F',['G B D F♯','G B♭ D F','G C D F'],'G7 = G B D + F. F er den lille septimen, ett halvtonetrinn under oktaven G.'],
+ ['Hvilken tone legger «7» til i et akkordnavn som C7?','En liten septim (to halvtoner under oktaven)',['En stor ters','En kvint','Oktaven'],'7 betyr en liten septim. I C7 er det B♭, to halvtoner under C-oktaven.'],
+ ['Hvilke toner er F7?','F A C E♭',['F A C E','F A♭ C E♭','F B♭ C E♭'],'F7 = F A C + E♭ (liten septim).'],
+ ['Hvilke toner er D7?','D F♯ A C',['D F A C','D F♯ A C♯','D G A C'],'D7 = D F♯ A + C. C er den lille septimen.'],
+ ['Hva er forskjellen på C7 og Cmaj7?','C7 har B♭, Cmaj7 har B',['De er like','C7 har D, Cmaj7 har E','C7 er moll'],'C7 har liten septim (B♭). Cmaj7 har stor septim (B), og klinger mykere og jazzigere.']
+];
+BK.bluesForm=[
+ ['Hvor mange takter har standard blues?','12',['8','16','10'],'Blues har tre linjer à fire takter, til sammen 12 takter, kalt 12-takters blues.'],
+ ['Hvilken akkord starter 12-takters blues?','I (grunnakkorden)',['IV','V','vi'],'Formen starter på I og blir der i fire takter.'],
+ ['I C-blues: hvilken akkord spilles i takt 5?','F',['C','G','Am'],'Takt 5 og 6 er IV (F). Så tilbake til C i takt 7 og 8.'],
+ ['Hva kalles den siste fire-taktsdelen, som returnerer til I?','Turnaround',['Intro','Bridge','Refreng'],'De to siste taktene fører tilbake til begynnelsen, ofte kalt turnaround.']
+];
+BK.bluesScale=[
+ ['Hva er en «blue note»?','En tone som er bøyd eller senket, som E♭ mot E i C',['Den høyeste tonen i skalaen','Den første tonen i sangen','En svak tone'],'Blue notes gir bluesklangen. Typisk E♭ (liten ters), G♭ (♭5) og B♭ (♭7) i C.'],
+ ['Hvilke toner er C-dur pentatonisk?','C D E G A',['C D E F G','C E♭ F G B♭','C D F G B'],'Pentatonisk = fem toner. Vi tar bort 4 (F) og 7 (B) fra C-dur skalaen.'],
+ ['Hvilke toner er C-blues-skalaen?','C E♭ F F♯ G B♭',['C D E F G A','C D E G A','C E G B♭'],'Blues-skalaen er moll-pentatonisk (C E♭ F G B♭) pluss blue note F♯.'],
+ ['Hvilken skala bruker mange pianister over en C-dur blues-akkord, og kan man fargelegge med både E og E♭?','Blues-skala og dur-pentatonisk',['Bare kromatisk','Bare C-dur','Ingen skala'],'Du kan bytte mellom E♭ og E for å få både moll- og dur-farge. Det er typisk for blues.']
+];
+BK.swing=[
+ ['Hva betyr «swing» over notene?','Åttedelene spilles ujevnt: lang og kort',['Spill raskere','Spill helt jevnt','Spill sterkere'],'Swing: du spiller åttedelene som første lang og andre kort, omtrent som 2:1.'],
+ ['Hvordan skrives swing-åttedeler ofte?','Som vanlige åttedeler, med «swing» skrevet over',['Som sekstendeler','Som triller','Som hele noter'],'Notene står rett, men du tolker dem som lang–kort.'],
+ ['Hva er shuffle?','En rytme der åttedelene har swing, ofte tre-delt',['En rask marsj','En rytme uten bass','En bestemt toneart'],'Shuffle er swing-rytmen som driver mye blues og boogie.']
+];
+BK.boogieTxt=[
+ ['Hvor mange åttedeler spiller du i bass-mønsteret per takt?','8',['4','6','12'],'Mønsteret går 1–3–5–6–♭7–6–5–3 i åttedeler, som fyller en 4/4-takt.'],
+ ['Hvilken hånd spiller boogie-bassen?','Venstre hånd',['Høyre hånd','Begge hender','Ingen av dem'],'Venstre hånd gjentar bassmønsteret mens høyre hånd leker med melodien.'],
+ ['Hvilke trinn i skalaen brukes i boogie-bassen i C?','C E G A B♭ A G E',['C D E F G A B','C E G C','C F G F'],'Mønsteret: grunntone, ters, kvint, sekst, liten septim, og så ned igjen.'],
+ ['Hva er det viktigste i boogie-bassen?','Jevn, stødig puls',['Å spille så sterkt som mulig','Å variere hver takt','Å hoppe mellom oktaver'],'Bassen er motoren. Start sakte og bygg opp tempoet uten å miste jevnheten.'],
+ ['Hva gjør høyre hånd i boogie?','Spiller akkorder, triller og blues-fraser',['Spiller samme som venstre','Hviler','Spiller bare bass'],'Høyre hånd improviserer mens venstre holder pulsen.'],
+ ['Hva er en tremolo/tril i blues-piano?','Rask veksling mellom to toner',['En lang tone','En pause','En akkord med fem toner'],'Triller og klunk-akkorder er typiske farger i høyre hånd.']
+];
+BK.country=[
+ ['Hva er boom-chick?','Bass på slag 1 og 3, akkord på slag 2 og 4',['Bare akkorder på alle slag','Bare melodi','Bare bass'],'Boom = bassnote (venstre hånd), chick = akkord. Det gir den typiske country-gyngen.'],
+ ['Hvordan er country-valsen i 3/4?','Boom–chick–chick',['Chick–boom–boom','Boom–boom–chick','Boom–chick–boom–chick'],'Boom på slag 1, akkord på slag 2 og 3.'],
+ ['Hva er en forslagsnote (grace note)?','En liten, rask note som glir inn i hovednoten',['En lang tone','En pause','En akkord'],'Den spilles så kort at den nesten ikke teller. Typisk for country-piano og gitar.'],
+ ['Hva er Nashville-tallsystemet?','Akkorder angis med tall: 1, 4, 5 i stedet for bokstaver',['Et system for rytme','Et system for fingersetting','Et system for tempo'],'Det gjør det lett å spille samme sang i en annen toneart: 1-4-5 er alltid I-IV-V.'],
+ ['Hvilke tre akkorder er typiske country-akkorder i G?','G, C og D',['G, F og Am','C, F og G','G, Em og Bm'],'I G-dur er I = G, IV = C og V = D. Det er den klassiske country-trioen.'],
+ ['Hva gjør en capo?','Flytter grepene til en annen toneart ved å korte ned strengene',['Gjør gitaren høyere i volum','Stemmer gitaren ned','Fjerner svingen'],'Capoen klemmer alle strengene på ett bånd. Du spiller de samme grepene, men tonearten stiger.'],
+ ['Hvilken rytme gir country-gitaren ofte?','Bassnote først, så strøk (boom-chick)',['Bare brutte akkorder','Bare tremolo','Bare melodi'],'Gitaren spiller bassstrengen (grunntonen) først, så et lite strøk med resten.']
+];
+BK.guitarBlues=[
+ ['Hvilke akkorder bruker A-blues (I, IV, V)?','A7, D7 og E7',['A, B og C','A7, G7 og C7','Am, Dm og Em'],'I A er IV = D og V = E. Akkordene spilles ofte som septimer: A7, D7, E7.'],
+ ['Hvilken streng er grunntonen i A7-grepet?','5. streng (A)',['6. streng (E)','4. streng (D)','1. streng (E)'],'A7 starter med åpen A-streng, 5. streng. Strengen 6 spilles ikke.'],
+ ['Hva er shuffle-mønsteret på gitar?','Åpen bassnote pluss en tone som veksler mellom 5. og 6.',['Bare åpne strenger','Barre-akkorder','Ett strøk per takt'],'Du veksler mellom to toner over bassnoten, for eksempel 2. og 4. bånd på D-strengen over åpen A.'],
+ ['Hva menes med «palm mute»?','Du hviler håndballen lett på strengene for en dempet klang',['Du slår hardt','Du plukker med neglene','Du løfter hånden'],'Palm mute gir en kort, tørr bass-klang, typisk i shuffle og country.']
+];
+function bankQ(){var k=Array.prototype.slice.call(arguments);return function(){return bank(rnd(k))}}
+
+/* --- piano-generatorer --- */
+Q.finger=function(){
+ var hand=rnd(['Høyre','Venstre']),sems=[0,2,4,5,7],i=pick(0,4),sem=sems[i],f=hand==='Høyre'?i+1:5-i;
+ var h={};h[sem]='var(--blue)';var l={};l[sem]='?';
+ return mc('Du står i C-posisjon (fem tangenter fra C til G). Hvilken finger spiller den markerte tangenten med '+hand.toLowerCase()+' hånd?',String(f),['1','2','3','4','5'],hand+' hånd i C-posisjon: '+(hand==='Høyre'?'tommel (1) på C, så 2, 3, 4 og lillefinger (5) på G.':'lillefinger (5) på C, så 4, 3, 2 og tommel (1) på G.')+' Tangenten er '+WH[sem]+', altså finger '+f+' ('+FNAME[f-1]+').',pk(h,l,1,'white'),5);
+};
+Q.scaleFinger=function(){
+ var hand=rnd(['høyre','venstre']),R=[1,2,3,1,2,3,4,5],L=[5,4,3,2,1,3,2,1],N=['C','D','E','F','G','A','B','C'],i=pick(1,6),f=(hand==='høyre'?R:L)[i];
+ var seq=(hand==='høyre'?R:L).join(' – ');
+ return mc('Hvilken finger spiller '+N[i]+' når du spiller C-dur-skalaen oppover med '+hand+' hånd?',String(f),['1','2','3','4','5'],'C-dur oppover med '+hand+' hånd: '+seq+'. '+(hand==='høyre'?'Tommelen går under etter 3. finger (E), så F spilles med 1.':'Tommelen (1) spiller G, så krysser 3. finger over (til A).')+' '+N[i]+' = finger '+f+'.',pk({},{}, 2,'white'),5);
+};
+var PCH={C:[0,4,7],F:[5,9,12],G:[7,11,14],Am:[9,12,16],Dm:[2,5,9],Em:[4,7,11]};
+Q.pianoChord=function(pool){
+ var nm=rnd(pool||['C','F','G','Am','Dm','Em']),h={};
+ PCH[nm].forEach(function(s){h[s]='var(--blue)'});
+ return mc('Hvilken akkord er markert på pianoet?',nm,['C','F','G','Am','Dm','Em'],nm+' består av '+PCH[nm].map(function(s){return CHS[s%12]}).join(' – ')+'. Tre tangenter, hver andre hvit tangent (ters på ters).',piano({o:2,hl:h,lab:'none'}),4);
+};
+Q.keyBlues=function(){return Q.bluesBar()};
+var KY={C:['C','F','G'],G:['G','C','D'],D:['D','G','A'],A:['A','D','E'],E:['E','A','B'],F:['F','B♭','C']};
+var KYALL=[];for(var _k in KY)KY[_k].forEach(function(c){if(KYALL.indexOf(c)<0)KYALL.push(c)});
+Q.degreeKey=function(nash){
+ var k=rnd(Object.keys(KY)),d=rnd([1,2]),a=KY[k][d],rom=['I','IV','V'][d],nn_=['1','4','5'][d];
+ var p=nash?('I Nashville-tallsystemet i '+k+'-dur: hvilken akkord er «'+nn_+'»?'):('I '+k+'-dur: hvilken akkord er '+rom+' ('+(d===1?'trinn 4':'trinn 5')+')?');
+ return mc(p,a,KYALL,'I '+k+'-dur er I = '+KY[k][0]+', IV = '+KY[k][1]+' og V = '+KY[k][2]+'. '+rom+' er '+a+'. (Du teller '+(d===1?'4':'5')+' toner opp fra '+KY[k][0]+'.)',(nash?'':''),4);
+};
+var BPROG=[0,0,0,0,1,1,0,0,2,1,0,0];
+function bluesGrid(ch,hi){
+ var h='',i;
+ for(i=0;i<12;i++){var c=i%4,r=Math.floor(i/4),x=6+c*82,y=6+r*46,on=i===hi;
+  h+='<rect x="'+x+'" y="'+y+'" width="78" height="40" rx="9" style="fill:'+(on?'var(--blue)':'var(--bg)')+';stroke:var(--sep)"/>';
+  h+=tx(x+8,y+12,9,String(i+1),{a:'start',cls:on?'onhl':'lab'});
+  h+=tx(x+39,y+31,20,on?'?':ch[BPROG[i]],{w:700,cls:on?'onhl':null});
+ }
+ return '<svg viewBox="0 0 340 150" role="img" aria-label="12-takters blues">'+h+'</svg>';
+}
+Q.bluesBar=function(keys){
+ var k=rnd(keys||Object.keys(KY)),ch=KY[k],i=pick(0,11),d=BPROG[i],a=ch[d];
+ var line=i<4?'første linje (takt 1–4): I':i<8?'andre linje: IV i takt 5–6, så I i takt 7–8':'tredje linje: V i takt 9, IV i takt 10, så I i takt 11–12';
+ return mc('I 12-takters blues i '+k+': hvilken akkord spilles i takt '+(i+1)+'?',a,KYALL.concat(['Am','Em','Dm']),'Formen: I I I I | IV IV I I | V IV I I. Takt '+(i+1)+' er '+['I','IV','V'][d]+' = '+a+' ('+line+').',bluesGrid(ch,i),4);
+};
+var PAT={C:[-7,-5,-3,-2,-1,-2,-3,-5],F:[-11,-9,-7,-6,-5,-6,-7,-9],G:[-10,-8,-6,-5,-4,-5,-6,-8]};
+function boogieItems(c,hi,names){
+ return PAT[c].map(function(n,i){var o={n:n,d:'e'};if(i===4&&c!=='G')o.acc='b';if(names)o.lab=lname(n)+((i===4&&c!=='G')?'♭':'');if(i===hi){o.hl=HL}return o}).concat([{bar:'|'}]);
+}
+function boogieSvg(c,hi,names){return S({clef:'f',time:[4,4],items:boogieItems(c,hi,names),w:340})}
+Q.boogieBass=function(){
+ var c=rnd(['C','F','G']);
+ return mc('Hvilken akkord hører dette bassmønsteret til?',c,['C','F','G','Am','Dm'],'Mønsteret begynner på grunntonen ('+c+') og går 1–3–5–6–♭7–6–5–3. Første tone forteller hvilken akkord det er.',boogieSvg(c),4);
+};
+Q.boogieNote=function(){
+ var i=pick(0,7),n=PAT.C[i],nm=lname(n)+(i===4?'♭':'');
+ return mc('Dette er boogie-bassen i C. Hvilken tone er markert?',nm,['C','E','G','A','B♭','B'],'Mønsteret i C: C – E – G – A – B♭ – A – G – E. Tone nr. '+(i+1)+' er '+nm+'.',boogieSvg('C',i,false),4);
+};
+Q.gtrShuffle=function(){
+ var f=rnd([2,4]);
+ return mc('Over åpen A-streng spiller du en tone på D-strengen ('+f+'. bånd). Hva er intervallet fra A?',f===2?'Kvint (E)':'Sekst (F♯)',['Kvint (E)','Sekst (F♯)','Ters (C♯)','Oktav (A)'],'A + D-streng 2. bånd = E (kvint). 4. bånd = F♯ (sekst). Veksling mellom kvint og sekst gir shuffle-lyden.',tab({cols:[[{s:5,f:0},{s:4,f:f}]]}),4);
+};
+
+/* --- kapitler --- */
+var NCH=[
+{id:9,title:'Piano: grunnlaget',sub:'Tangenter, fingre og akkorder',color:'teal',icon:'🎹',lessons:[
+ L('9.1','Tangentene','Landemerker',[
+  T('Svarte tangenter viser veien','<p>Pianoets svarte tangenter står i grupper på <b>to</b> og <b>tre</b>. Disse gruppene hjelper deg å finne de hvite tonene.</p><p><b>C</b> ligger rett til venstre for gruppen med <b>to</b> svarte. <b>F</b> ligger til venstre for gruppen med <b>tre</b>.</p>',pk(hlset([0,5],HL),{},2)),
+  C(bankQ('pkeys'),2),
+  T('Midt i oktaven','<p>Mellom to C-er er det en <b>oktav</b>: 7 hvite og 5 svarte tangenter. Alle hvite tangenter navngis med A–G.</p>',pk(hlset([0]),{},1)),
+  C(g('pianoKey'),2)],[bankQ('pkeys'),g('pianoKey'),g('blackKey')],6,5),
+ L('9.2','Hender og fingre','Fingersetting',[
+  T('Tall på fingrene','<p>Fingrene nummereres <b>1–5</b>: <b>tommel</b> er 1, <b>pekefinger</b> 2, <b>langfinger</b> 3, <b>ringfinger</b> 4 og <b>lillefinger</b> 5. Det gjelder begge hender.</p><p>Hold hånden avrundet, som om du holder en liten ball.</p>',''),
+  C(bankQ('fingerTxt'),2),
+  T('C-posisjon, høyre hånd','<p>Høyre tommel (1) på <b>C</b>. Så ligger hver finger på en tangent: C D E F G = 1 2 3 4 5.</p>',pk(hlset([0,2,4,5,7]),{0:'1',2:'2',4:'3',5:'4',7:'5'},1,'none')),
+  C(g('finger'),3),
+  PL('Spill selv','<p>Sett høyre hånd i C-posisjon på keyboardet. Spill C–D–E–F–G opp og ned, sakte. Si tonenavnene høyt mens du spiller. Gjenta 4 ganger.</p>',pk(hlset([0,2,4,5,7]),{0:'1',2:'2',4:'3',5:'4',7:'5'},1,'none')),
+  T('Venstre hånd','<p>Venstre hånd er speilvendt: <b>lillefingeren (5)</b> på C, og tommelen (1) på G. C D E F G = 5 4 3 2 1.</p>',pk(hlset([0,2,4,5,7],'var(--green)'),{0:'5',2:'4',4:'3',5:'2',7:'1'},1,'none')),
+  C(g('finger'),2)],[g('finger'),bankQ('fingerTxt')],6,5),
+ L('9.3','C-dur-skalaen','Tommelen under',[
+  T('Skalaen på piano','<p>C-dur-skalaen bruker bare hvite tangenter: C D E F G A B C. Du har bare fem fingre, men åtte toner. Løsningen er <b>tommelen under</b>.</p>',pk(hlset([0,2,4,5,7,9,11]),{},1)),
+  C(bankQ('scaleTxt'),2),
+  T('Høyre hånd opp','<p>Høyre hånd oppover: <b>1 2 3 – 1 2 3 4 5</b>. Etter 3. finger (E) tar tommelen over på F.</p>',pk(hlset([0,2,4,5,7,9,11,12]),{0:'1',2:'2',4:'3',5:'1',7:'2',9:'3',11:'4',12:'5'},2,'none')),
+  C(g('scaleFinger'),3),
+  PL('Spill selv','<p>Spill C-dur-skalaen oppover og nedover med høyre hånd. Gå sakte og hold jevn takt. Du skal ikke stoppe når tommelen går under. Gjenta tre ganger uten feil.</p>',''),
+  T('Venstre hånd opp','<p>Venstre hånd oppover: <b>5 4 3 2 1 – 3 2 1</b>. Tommelen (1) spiller G, og 3. finger krysser over for A.</p>',pk(hlset([0,2,4,5,7,9,11,12],'var(--green)'),{0:'5',2:'4',4:'3',5:'2',7:'1',9:'3',11:'2',12:'1'},2,'none')),
+  C(g('scaleFinger'),3)],[g('scaleFinger'),bankQ('scaleTxt')],6,5),
+ L('9.4','Akkorder på piano','Trekklanger på tangentene',[
+  T('C-akkorden','<p>En akkord er tre toner spilt samtidig. <b>C</b> er C – E – G: hver andre hvite tangent. Høyre hånd bruker finger <b>1 – 3 – 5</b>.</p>',pk(hlset([0,4,7]),{0:'1',4:'3',7:'5'},1,'none')),
+  C(g('pianoChord',['C','F','G']),2),
+  T('F og G','<p><b>F</b> = F – A – C. <b>G</b> = G – B – D. Samme form, bare flyttet. Du får tre akkorder av tre tangenter hver.</p>',piano({o:2,hl:hlset([5,9,12],'var(--green)'),lab:'none'})),
+  C(g('pianoChord',['C','F','G']),2),
+  T('Moll-akkorder','<p>Moll har en <b>liten ters</b>: den midterste tangenten er ett halvtonetrinn lavere. <b>Am</b> = A – C – E, <b>Dm</b> = D – F – A, <b>Em</b> = E – G – B.</p>',piano({o:2,hl:hlset([9,12,16],'var(--orange)'),lab:'none'})),
+  C(g('pianoChord'),2),
+  PL('Spill selv','<p>Spill C, F og G med høyre hånd, fire slag på hver. Finn hvert grep uten å se på hånden etter første forsøk. Hold fingrene avrundet.</p>',piano({o:2,hl:hlset([0,4,7]),lab:'none'}))],[g('pianoChord'),g('pianoChord',['C','F','G']),g('finger')],6,5),
+ L('9.5','Begge hender','Bass og akkord',[
+  T('To systemer, to hender','<p>På piano leser du <b>to systemer</b> samtidig: G-nøkkel (høyre hånd) og F-nøkkel (venstre). Venstre hånd spiller ofte en <b>bassnote</b>, høyre hånd akkorden.</p>',grand({top:[{chord:[0,2,4],d:'w'}],bot:[{n:-7,d:'w'}]}).svg),
+  C(g('hand'),2),
+  T('Rot i bassen','<p>Bassnoten er vanligvis <b>grunntonen</b> i akkorden. For C-akkord er det C i venstre hånd, under midtre C, og C-E-G i høyre hånd.</p>',grand({top:[{chord:[0,2,4],d:'w',lab:'C'}],bot:[{n:-7,d:'w'}]}).svg),
+  C(g('grand'),2),
+  PL('Spill selv','<p>Spill C i venstre hånd (lillefinger) og C-E-G i høyre hånd samtidig. Hold i fire slag. Gjør det samme med F-akkord (F bass, F-A-C) og G-akkord (G bass, G-B-D). Tell høyt: 1 – 2 – 3 – 4.</p>',grand({top:[{chord:[0,2,4],d:'w'},{chord:[3,5,7],d:'w'},{chord:[4,6,8],d:'w'}],bot:[{n:-7,d:'w'},{n:-11,d:'w'},{n:-10,d:'w'}]}).svg)],[g('hand'),g('grand'),g('pianoChord'),g('finger')],6,5)
+]},
+{id:10,title:'12-takters blues',sub:'Formen bak blues, boogie og country',color:'indigo',icon:'🎷',lessons:[
+ L('10.1','Septimakkorder','C7, F7 og G7',[
+  T('Dominantsepter','<p>Legger du en <b>liten septim</b> til en dur-akkord, får du en <b>septimakkord</b>. C7 = C – E – G – <b>B♭</b>.</p><p>Den lille septimen er to halvtoner under oktaven.</p>',piano({o:1,hl:hlset([0,4,7,10]),lab:'all'})),
+  C(bankQ('sevenths'),2),
+  T('Bluesens klang','<p>Septimakkorder høres spente og «bluesy» ut. I blues spilles I, IV og V ofte som septimer: C7, F7 og G7.</p>',S({items:[{chord:[0,2,4,6],accs:[null,null,null,'b'],d:'w',lab:'C7'},{chord:[3,5,7,9],accs:[null,null,null,'b'],d:'w',lab:'F7'},{chord:[4,6,8,10],d:'w',lab:'G7'}],spread:true})),
+  C(bankQ('sevenths'),2)],[bankQ('sevenths')],6,5),
+ L('10.2','I, IV og V','Tre akkorder i hver toneart',[
+  T('Trinn 1, 4 og 5','<p>Romertall viser hvilket trinn i skalaen akkorden bygger på: <b>I</b> = 1. tone, <b>IV</b> = 4., <b>V</b> = 5.</p><p>I C-dur: C (I), F (IV), G (V). I G-dur: G, C, D.</p>',S({items:[{chord:[0,2,4],d:'h',lab:'I C'},{chord:[3,5,7],d:'h',lab:'IV F'},{chord:[4,6,8],d:'h',lab:'V G'}],spread:true})),
+  C(g('degreeKey'),2),
+  T('Tabell','<p>Her er de vanligste tonene:</p><ul><li>C: C – F – G</li><li>G: G – C – D</li><li>D: D – G – A</li><li>A: A – D – E</li><li>E: E – A – B</li><li>F: F – B♭ – C</li></ul>',''),
+  C(g('degreeKey'),3)],[g('degreeKey'),g('degreeKey',true)],6,5),
+ L('10.3','Formen','12 takter',[
+  T('Tre linjer à fire takter','<p>12-takters blues har form <b>I I I I | IV IV I I | V IV I I</b>. Akkordene skifter etter et fast mønster, og det er det du kjenner igjen i hundrevis av sanger.</p>',bluesGrid(KY.C,-1)),
+  C(bankQ('bluesForm'),2),
+  T('Hvilken akkord i hvilken takt?','<p>Takt 1–4: I. Takt 5–6: IV. Takt 7–8: I. Takt 9: V. Takt 10: IV. Takt 11–12: I (turnaround).</p>',bluesGrid(KY.C,8)),
+  C(g('bluesBar',['C']),3)],[g('bluesBar',['C']),bankQ('bluesForm')],6,5),
+ L('10.4','Blues i flere tonearter','Samme form, ny grunntone',[
+  T('Flytt formen','<p>Formen er den samme i alle tonearter. Bare akkordene byttes. I <b>G</b> blir I = G, IV = C, V = D. I <b>A</b> blir A, D, E.</p>',bluesGrid(KY.G,-1)),
+  C(g('bluesBar',['G','D','A']),3),
+  T('Alle tonearter','<p>Fra C, G, D, A, E og F. Bruk tabellen fra forrige leksjon. Husk at tonearten bestemmer I, mens IV og V følger av den.</p>',bluesGrid(KY.A,-1)),
+  C(g('bluesBar'),3)],[g('bluesBar')],6,5),
+ L('10.5','Blues-skalaen','Blue notes',[
+  T('Pentatonisk','<p>En <b>pentatonisk</b> skala har fem toner. C-dur pentatonisk: <b>C D E G A</b>. Den høres alltid pen ut, uansett hvordan du kombinerer tonene.</p>',pk(hlset([0,2,4,7,9],'var(--green)'),{},2)),
+  C(bankQ('bluesScale'),2),
+  T('Blue note','<p>Blues-skalaen i C: <b>C E♭ F F♯ G B♭</b>. Tonen F♯ (♭5) er «blue note», tonen som skaper spenningen.</p>',S({names:false,items:[{n:0,d:'q',lab:'C'},{n:2,d:'q',acc:'b',lab:'E♭'},{n:3,d:'q',lab:'F'},{n:3,d:'q',acc:'#',lab:'F♯'},{n:4,d:'q',lab:'G'},{n:6,d:'q',acc:'b',lab:'B♭'}],spread:true})),
+  C(bankQ('bluesScale'),2)],[bankQ('bluesScale')],6,5),
+ L('10.6','Swing og shuffle','Lang og kort',[
+  T('Swing','<p>I blues spilles åttedelene ujevnt: den første lang, den andre kort (omtrent 2:1). Det kalles <b>swing</b>.</p><p>I noter står det «swing» eller «♩ = ♩³♪», og notene skrives som vanlige åttedeler.</p>',S({noclef:true,time:[4,4],items:[{n:6,d:'e'},{n:6,d:'e'},{n:6,d:'e'},{n:6,d:'e'},{n:6,d:'e'},{n:6,d:'e'},{n:6,d:'e'},{n:6,d:'e'},{bar:'|'}],w:340})),
+  C(bankQ('swing'),2),
+  PL('Spill selv','<p>Klapp eller trampe pulsen (1 – 2 – 3 – 4) og klapp åttedelene med swing: <i>lang-kort lang-kort lang-kort lang-kort</i>. Si «dum-da dum-da» høyt. Gjør det i ett minutt.</p>','')],[bankQ('swing')],4,3),
+ L('10.7','Blues: slå sammen','12 takter hele veien',[
+  T('Alt sammen','<p>Du kan nå septimakkorder, I-IV-V, 12-taktersformen, blues-skalaen og swing. Denne siste testen blander det.</p>',''),
+  PL('Spill selv','<p>Spill 12-takters blues i C på keyboardet. Venstre hånd: bassnote (C, F eller G) på slag 1 i hver takt. Høyre hånd: C7, F7 eller G7 som hel note. Tell fire slag per takt og si akkordnavnet i begynnelsen av hver linje.</p>',bluesGrid(KY.C,-1))],[g('bluesBar'),g('degreeKey'),bankQ('sevenths'),bankQ('bluesScale'),bankQ('swing'),bankQ('bluesForm')],8,7)
+]},
+{id:11,title:'Boogie-woogie',sub:'Bass, swing og høyre hånd',color:'orange',icon:'🥁',lessons:[
+ L('11.1','Boogie-bassen','1 – 3 – 5 – 6 – ♭7 – 6 – 5 – 3',[
+  T('Mønsteret','<p>Boogie-woogie handler om en <b>gjentakende bass</b> i venstre hånd. I C spiller du åttedeler: <b>C – E – G – A – B♭ – A – G – E</b>. Det fyller én takt.</p>',boogieSvg('C',-1,true)),
+  C(g('boogieNote'),3),
+  T('Hvorfor høres det slik ut','<p>Tonene er grunntone (1), ters (3), kvint (5), sekst (6) og liten septim (♭7), så ned igjen. De fleste bassmønstrene i boogie er bygget slik.</p>',''),
+  C(bankQ('boogieTxt'),2),
+  PL('Spill selv','<p>Venstre hånd, C-mønsteret i åttedeler. Start veldig sakte (ca. 60 slag/min), tell 1-og-2-og-3-og-4-og. Spill fire takter uten stopp. Øk tempoet først når det går jevnt.</p>',boogieSvg('C',-1,true))],[g('boogieNote'),bankQ('boogieTxt')],6,5),
+ L('11.2','Bassen på F og G','Samme mønster, ny grunntone',[
+  T('Flytt mønsteret','<p>Mønsteret er det samme i alle akkorder, bare startnoten endres. På <b>F</b> starter det på F og bruker E♭ som septim. På <b>G</b> starter du på G og bruker F.</p>',boogieSvg('F',-1,true)),
+  C(g('boogieBass'),3),
+  T('G-bassen','<p>G-mønsteret: <b>G – B – D – E – F – E – D – B</b>.</p>',boogieSvg('G',-1,true)),
+  C(g('boogieBass'),3),
+  PL('Spill selv','<p>Spill 12-takters blues i C med boogie-bassen. Fire takter C, to F, to C, én G, én F, to C. Bruk én takt per akkord og ikke stopp mellom takt.</p>',bluesGrid(KY.C,-1))],[g('boogieBass'),g('bluesBar',['C']),g('boogieNote')],6,5),
+ L('11.3','Swing i bassen','Lang og kort',[
+  T('Boogie swinger','<p>Bassmønsteret spilles med <b>swing</b>: første åttedel lang, andre kort. Da får du den rullende, dansbare følelsen.</p>',''),
+  C(bankQ('swing'),2),
+  PL('Spill selv','<p>Spill C-bassen med swing. Si «dum-da dum-da dum-da dum-da» mens du spiller. Hold pulsen jevn på hvert slag, selv om åttedelene er ujevne.</p>','')],[bankQ('swing')],4,3),
+ L('11.4','Høyre hånd','Akkorder, triller og blues',[
+  T('Fargene','<p>Mens venstre hånd holder pulsen, bruker høyre hånd <b>blues-skalaen</b>, <b>dobbeltgrep</b> (to toner samtidig, ofte ters) og <b>triller</b> (rask veksling mellom to toner).</p>',pk(hlset([0,3,5,6,7,10],'var(--orange)'),{},2)),
+  C(bankQ('bluesScale','boogieTxt'),3),
+  PL('Spill selv','<p>Venstre hånd holder C-bassen. Høyre hånd spiller toner fra C-blues-skalaen (C E♭ F F♯ G B♭), én tone per slag. Prøv å veksle mellom E♭ og E.</p>',pk(hlset([0,3,5,6,7,10],'var(--orange)'),{},2))],[bankQ('bluesScale','boogieTxt')],6,5),
+ L('11.5','Hender sammen','Steg for steg',[
+  T('Del–hel','<p>Slik lærer du et boogie-stykke: 1) <b>venstre hånd alene</b> til den går av seg selv. 2) <b>Høyre hånd alene</b>. 3) <b>Sakte</b> sammen. 4) Øk tempoet.</p>',''),
+  C(bankQ('boogieTxt'),2),
+  PL('Spill selv','<p>12-takters boogie i C: venstre hånd bassmønsteret, høyre hånd akkorder (C7, F7, G7) som hele noter, én per takt. Når det går, bytt til to fjerdedeler per takt.</p>','')],[bankQ('boogieTxt'),g('boogieBass'),g('boogieNote'),g('bluesBar',['C'])],6,5),
+ L('11.6','Boogie: slå sammen','Alt om boogie',[
+  T('Siste test','<p>Du kjenner mønsteret, akkordene, swing og formen. Her blandes det hele.</p>',''),
+  PL('Spill selv','<p>Spill hele 12-takters boogie: bassmønsteret i venstre, blues-skalaen eller akkorder i høyre. Gjør det i tre runder, og øk tempoet en liten smule hver runde.</p>','')],[g('boogieBass'),g('boogieNote'),g('bluesBar'),bankQ('boogieTxt'),bankQ('swing'),bankQ('bluesScale')],8,7)
+]},
+{id:12,title:'Country',sub:'Boom-chick, valser og fills',color:'green',icon:'🤠',lessons:[
+ L('12.1','Boom-chick','Bass og akkord',[
+  T('Rytmen','<p>Country-rytmen er <b>boom-chick</b>: en bassnote på slag <b>1 og 3</b> (boom), akkord på slag <b>2 og 4</b> (chick). I 4/4 gir det et lett gyngende drive.</p>',S({clef:'f',time:[4,4],items:[{n:-7,d:'q',lab:'boom'},{chord:[-5,-3,0],d:'q',lab:'chick'},{n:-4,d:'q',lab:'boom'},{chord:[-5,-3,0],d:'q',lab:'chick'},{bar:'|'}],w:340,spread:true})),
+  C(bankQ('country'),2),
+  PL('Spill selv','<p>Venstre hånd: C på slag 1, E+G på slag 2, G på slag 3, E+G på slag 4. Tell høyt og hold pulsen jevn. Spill fire takter.</p>','')],[bankQ('country')],4,3),
+ L('12.2','Country-akkorder','1 – 4 – 5',[
+  T('Nashville-tall','<p>Country-musikere bruker ofte <b>tall</b>: <b>1</b> = I, <b>4</b> = IV, <b>5</b> = V. «1-4-5» betyr G-C-D i G, og C-F-G i C.</p>',''),
+  C(g('degreeKey',true),3),
+  T('Country-trioen','<p>I G er I-IV-V G – C – D. Tre akkorder er nok til mange sanger.</p>',''),
+  C(g('degreeKey',true),2)],[g('degreeKey',true),g('degreeKey')],6,5),
+ L('12.3','Forslagsnoter','Smak av country',[
+  T('Grace notes','<p>En <b>forslagsnote</b> er en liten, rask tone som glir inn i hovednoten. På piano spiller du ofte E♭ (svart tangent) som glir til E (hvit).</p>',piano({o:1,hl:{3:'var(--orange)',4:'var(--green)'},lab:'none'})),
+  C(bankQ('country'),2),
+  PL('Spill selv','<p>Spill E♭ veldig kort og la den glippe inn i E. Prøv også D♯→E og F→F♯. Det skal høres ut som et lite «glid».</p>','')],[bankQ('country')],4,3),
+ L('12.4','Pentatonisk melodi','Fills og fraser',[
+  T('Dur-pentatonisk','<p>Dur-pentatonisk skala (C D E G A) gir melodiene den lyse country-klangen. Spill de fem tonene frem og tilbake mellom akkordene.</p>',pk(hlset([0,2,4,7,9],'var(--green)'),{},2)),
+  C(bankQ('bluesScale'),2),
+  PL('Spill selv','<p>Venstre hånd spiller boom-chick i C. Høyre hånd spiller en enkel melodi av tonene C D E G A, én tone per slag. Bruk samme rytme hver takt til du har den inne.</p>','')],[bankQ('bluesScale')],4,3),
+ L('12.5','Country-vals','3/4 med gyngen',[
+  T('Boom-chick-chick','<p>I vals (3/4) spiller du bass på slag 1 og akkord på slag 2 og 3. Rytmen blir «boom-chick-chick».</p>',S({clef:'f',time:[3,4],items:[{n:-7,d:'q',lab:'boom'},{chord:[-5,-3,0],d:'q',lab:'chick'},{chord:[-5,-3,0],d:'q',lab:'chick'},{bar:'|'}],w:340,spread:true})),
+  C(bankQ('country'),2),
+  C(g('timeSig'),2)],[bankQ('country'),g('timeSig')],4,3),
+ L('12.6','Country: slå sammen','Alt om country',[
+  T('Siste test','<p>Boom-chick, valser, Nashville-tall, forslagsnoter og pentatonisk melodi. Nå testes alt.</p>',''),
+  PL('Spill selv','<p>Spill en enkel country-sang i C: akkordene C – F – G – C, fire takter hver, med boom-chick i venstre hånd og pentatonisk melodi i høyre.</p>','')],[bankQ('country'),g('degreeKey',true),g('degreeKey'),g('bluesBar',['C','G']),g('timeSig')],8,7)
+]},
+{id:13,title:'Gitar: blues og country',sub:'Septimgrep, shuffle og boom-chick',color:'red',icon:'🎸',lessons:[
+ L('13.1','Septimgrep','E7, A7, D7, G7, C7, B7',[
+  T('Åpne septimgrep','<p>Septimakkordene har en ekstra tone og høres mer bluesy ut. De åpne grepene er A7, D7, E7, G7, C7 og B7.</p>',chordRow(['A7','D7','E7'])),
+  C(g('chordDiag',['A7','D7','E7','G7']),2),
+  T('Flere grep','<p>G7, C7 og B7 brukes også mye.</p>',chordRow(['G7','C7','B7'])),
+  C(g('chordDiag',['A7','D7','E7','G7','C7','B7']),2)],[g('chordDiag',['A7','D7','E7','G7','C7','B7'])],6,5),
+ L('13.2','Blues i A','A7 – D7 – E7',[
+  T('Formen i A','<p>12-takters blues i A: <b>A7 A7 A7 A7 | D7 D7 A7 A7 | E7 D7 A7 A7</b>. Tre grep, samme form som på piano.</p>',bluesGrid(['A7','D7','E7'],-1)),
+  C(g('bluesBar',['A']),3),
+  C(bankQ('guitarBlues'),2),
+  PL('Spill selv','<p>Spill 12-takters blues i A på gitar: fire slag på hver akkord i hver takt, i henhold til formen. Tell høyt og bytt grep uten å stoppe pulsen.</p>',bluesGrid(['A7','D7','E7'],-1))],[g('bluesBar',['A']),bankQ('guitarBlues'),g('chordDiag',['A7','D7','E7'])],6,5),
+ L('13.3','Boogie-shuffle på gitar','Åpen bass og veksling',[
+  T('Mønsteret','<p>Spill åpen <b>A-streng</b> sammen med en tone på D-strengen: <b>2. bånd</b> (E, kvint), og så <b>4. bånd</b> (F♯, sekst). Veksle jevnt.</p>',tab({cols:[[{s:5,f:0},{s:4,f:2}],[{s:5,f:0},{s:4,f:4}],[{s:5,f:0},{s:4,f:2}],[{s:5,f:0},{s:4,f:4}]]})),
+  C(g('gtrShuffle'),2),
+  C(bankQ('guitarBlues'),2),
+  PL('Spill selv','<p>Spill A-shuffle: slå A-strengen og D-strengen sammen, 2. bånd, så 4. bånd, med swing. Dempe lett med håndballen (palm mute). Spill i ett minutt.</p>',tab({cols:[[{s:5,f:0},{s:4,f:2}],[{s:5,f:0},{s:4,f:4}]]}))],[g('gtrShuffle'),bankQ('guitarBlues')],4,3),
+ L('13.4','Boom-chick på gitar','Bassnote og strøk',[
+  T('Country-gitar','<p>Slå <b>bassnoten</b> (grunntonen) først, så et lite <b>strøk</b> over de høye strengene: boom-chick. Veksle mellom grunntone og kvint i bassen for ekstra gyng. G: 6. streng og 4. streng.</p>',chordRow(['G','C','D'])),
+  C(bankQ('country'),2),
+  C(g('chordDiag',['G','C','D','Em','Am']),2),
+  PL('Spill selv','<p>Spill G – C – D – G, fire slag per akkord. På slag 1 og 3 slår du bassnoten, på 2 og 4 et lite strøk med resten.</p>',chordRow(['G','C','D']))],[bankQ('country'),g('chordDiag',['G','C','D','Em','Am'])],6,5),
+ L('13.5','Capo og toneart','Samme grep, annen toneart',[
+  T('Capo','<p>En <b>capo</b> klemmer strengene på ett bånd. Du spiller de samme grepene, men alt blir høyere. Capo på 2. bånd gjør G-grepet til A.</p><p>Det er en enkel måte å tilpasse sangen til stemmen din.</p>',''),
+  C(bankQ('country'),2),
+  C(g('degreeKey',true),2)],[bankQ('country'),g('degreeKey',true)],4,3),
+ L('13.6','Gitar: slå sammen','Blues og country',[
+  T('Siste test','<p>Septimgrep, blues i A, shuffle og boom-chick samles i én prøve.</p>',''),
+  PL('Spill selv','<p>Spill først en 12-takters blues i A med shuffle, og deretter en country-sang i G med boom-chick: G – C – D – G.</p>','')],[g('chordDiag',['A7','D7','E7','G7','C7','B7']),g('chordDiag',['G','C','D','Em','Am']),bankQ('guitarBlues'),bankQ('country'),g('gtrShuffle'),g('bluesBar',['A','E'])],8,7)
+]}
+];
+(function(){
+ var master=CHAPTERS.pop();master.id=14;master.lessons[0].id='14.1';
+ master.lessons[0].final.gens=master.lessons[0].final.gens.concat([g('bluesBar'),g('finger'),g('pianoChord'),g('boogieBass'),bankQ('country')]);
+ master.lessons[0].final.n=12;master.lessons[0].final.need=10;
+ NCH.forEach(function(c){CHAPTERS.push(c)});CHAPTERS.push(master);
+ ALL.length=0;CHAPTERS.forEach(function(c){c.lessons.forEach(function(l){l.ch=c.id;ALL.push(l)})});
+ PRACTICE.forEach(function(p){if(p.id==='p11')p.gens=master.lessons[0].final.gens});
+ PRACTICE.splice(PRACTICE.length-1,0,
+  {id:'p12',title:'Piano: fingre og akkorder',icon:'🎹',color:'teal',gens:[g('finger'),g('scaleFinger'),g('pianoChord'),bankQ('fingerTxt'),bankQ('pkeys')]},
+  {id:'p13',title:'12-takters blues',icon:'🎷',color:'indigo',gens:[g('bluesBar'),g('degreeKey'),bankQ('sevenths'),bankQ('bluesForm'),bankQ('bluesScale')]},
+  {id:'p14',title:'Boogie-woogie',icon:'🥁',color:'orange',gens:[g('boogieBass'),g('boogieNote'),bankQ('boogieTxt'),bankQ('swing')]},
+  {id:'p15',title:'Country og gitar-blues',icon:'🤠',color:'green',gens:[bankQ('country'),g('degreeKey',true),g('gtrShuffle'),bankQ('guitarBlues'),g('chordDiag',['A7','D7','E7','G7','C7','B7'])]}
+ );
+})();
+var REF_EXTRA=[
+ {id:'r16',title:'Piano: fingre og skala',icon:'🎹',color:'teal',html:function(){return '<p>Fingre: 1 tommel, 2 peke, 3 lang, 4 ring, 5 lille. C-posisjon HH: C D E F G = 1 2 3 4 5. VH: 5 4 3 2 1.</p><div class="vis">'+pk(hlset([0,2,4,5,7]),{0:'1',2:'2',4:'3',5:'4',7:'5'},1,'none')+'</div><p>C-dur HH oppover: 1 2 3 1 2 3 4 5. VH: 5 4 3 2 1 3 2 1.</p><div class="vis">'+pk(hlset([0,2,4,5,7,9,11,12]),{0:'1',2:'2',4:'3',5:'1',7:'2',9:'3',11:'4',12:'5'},2,'none')+'</div>'}},
+ {id:'r17',title:'12-takters blues',icon:'🎷',color:'indigo',html:function(){return '<p>Formen: I I I I | IV IV I I | V IV I I</p><div class="vis">'+bluesGrid(KY.C,-1)+'</div><ul class="tl"><li><b>C</b> C F G</li><li><b>G</b> G C D</li><li><b>D</b> D G A</li><li><b>A</b> A D E</li><li><b>E</b> E A B</li><li><b>F</b> F B♭ C</li></ul><p>Blues-skala i C: C E♭ F F♯ G B♭. Pentatonisk: C D E G A.</p>'}},
+ {id:'r18',title:'Boogie-bass',icon:'🥁',color:'orange',html:function(){return '<p>Mønster: 1 – 3 – 5 – 6 – ♭7 – 6 – 5 – 3, åttedeler med swing.</p><div class="vis">'+boogieSvg('C',-1,true)+'</div><div class="vis">'+boogieSvg('F',-1,true)+'</div><div class="vis">'+boogieSvg('G',-1,true)+'</div>'}},
+ {id:'r19',title:'Country og gitar-blues',icon:'🤠',color:'green',html:function(){return '<ul class="tl"><li><b>Boom-chick</b> bass på 1 og 3, akkord på 2 og 4</li><li><b>Vals</b> boom-chick-chick i 3/4</li><li><b>Nashville</b> 1-4-5 = I-IV-V</li><li><b>Capo</b> flytter grepene til høyere toneart</li></ul><div class="vis">'+chordRow(['A7','D7','E7','G7','C7','B7'])+'</div><div class="vis">'+tab({cols:[[{s:5,f:0},{s:4,f:2}],[{s:5,f:0},{s:4,f:4}]]})+'</div><p>Shuffle: åpen A-streng + 2. bånd, så 4. bånd på D-strengen.</p>'}}
+];
+
 /* ===== Notejakten: app (iOS-inspirert) ===== */
 var ST={done:{},best:{},streak:{last:'',n:0},unlock:false,tab:'learn',onboard:false};
 try{var _o=JSON.parse(localStorage.getItem('nj4')||'null');if(_o)for(var _k in _o)ST[_k]=_o[_k]}catch(e){}
@@ -1012,6 +1324,7 @@ function buildLesson(){
  l.steps.forEach(function(s){if(s.t==='teach')tc++});
  l.steps.forEach(function(s){
   if(s.t==='teach'){ti++;sc.push({k:'teach',s:s,tag:'Del '+ti+' av '+tc})}
+  else if(s.t==='play')sc.push({k:'play',s:s})
   else for(var j=0;j<s.n;j++)sc.push({k:'q',q:s.gen(),mini:true,gen:s.gen});
  });
  P.fs=sc.length;sc.push({k:'fin'});
@@ -1030,6 +1343,7 @@ function show(){
  var s=P.sc[P.idx],pct=P.idx/(P.sc.length-1);
  P.cur=s;
  if(s.k==='teach')scr('<div class="tag">'+s.tag+'</div><h2 class="qt">'+s.s.title+'</h2><div class="prose">'+s.s.html+'</div>'+(s.s.vis?'<div class="vis">'+s.s.vis+'</div>':''),'<button class="btn" data-act="next">Fortsett</button>',pct);
+ else if(s.k==='play')scr('<div class="tag">Spilleoppgave</div><h2 class="qt">'+s.s.title+'</h2><div class="prose">'+s.s.html+'</div>'+(s.s.vis?'<div class="vis">'+s.s.vis+'</div>':'')+'<p class="mute">Appen kan ikke høre deg. Gjør oppgaven på keyboardet eller gitaren, og trykk på knappen når du har spilt den.</p>','<button class="btn green" data-act="next">Jeg har spilt det</button><button class="btn alt" data-act="next">Hopp over for nå</button>',pct)
  else if(s.k==='fin'){var f=P.l.final;scr('<div class="tag">Helhet</div><h2 class="qt">Nå setter vi delene sammen</h2><div class="prose"><p>Du har lært delene én og én. Nå kommer <b>'+f.n+' kontrollspørsmål</b> som blander alt i leksjonen.</p><p>Du trenger <b>'+f.need+' riktige</b> for å bestå.</p></div><div class="bigmark">🧩</div>','<button class="btn" data-act="next">Start kontrollspørsmålene</button>',pct)}
  else if(s.k==='q'){
   var tag=s.fin?'Kontrollspørsmål '+(P.fin.t+1)+' av '+P.l.final.n:(P.type==='quiz'?'Spørsmål '+(P.idx+1)+' av '+(P.sc.length-1):(s.retry?'Prøv igjen':'Sjekk deg selv'));
@@ -1158,6 +1472,7 @@ var REF=[
  {id:'r14',title:'Piano og storsystem',icon:'🎹',color:'blue',html:function(){return '<div class="vis">'+piano({o:2,lab:'white'})+'</div><p>Svarte tangenter: kryss til venstre, b til høyre (C♯ = D♭).</p><div class="vis">'+piano({o:1,lab:'all'})+'</div><div class="vis">'+grand({top:[{n:7,d:'q'},{n:4,d:'q'},{n:0,d:'q'}],bot:[{n:-4,d:'q'},{n:-7,d:'q'},{n:-10,d:'q'}]}).svg+'</div><p>Høyre hånd: G-nøkkel. Venstre hånd: F-nøkkel. Midtre C ligger mellom.</p>'}},
  {id:'r15',title:'Ordliste',icon:'📖',color:'gray',html:function(){return '<ul class="tl"><li><b>Takt</b> avsnitt mellom to taktstreker</li><li><b>Slag</b> enhet i pulsen</li><li><b>Halvtone</b> minste steg mellom to toner</li><li><b>Oktav</b> 8 toner, samme navn</li><li><b>Trekklang</b> akkord av tre toner</li><li><b>Toneart</b> hvilken skala stykket er i</li><li><b>Fortegn</b> ♯ ♭ ♮</li><li><b>Hjelpelinje</b> kort ekstralinje</li><li><b>Tabulatur</b> tall som viser bånd på gitar</li><li><b>Parallell moll</b> moll med samme fortegn som dur</li></ul>'}}
 ];
+if(typeof REF_EXTRA!=='undefined')REF=REF.concat(REF_EXTRA);
 function openRef(id){
  var r=REF.filter(function(x){return x.id===id})[0];P={type:'ref',noconfirm:true};
  openModal();$('pb').parentNode.style.visibility='hidden';
