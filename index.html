@@ -124,6 +124,15 @@ label.row.static{cursor:pointer}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .lab{fill:var(--sec)}.lab2{fill:var(--sec)}.onhl,.onblack{fill:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.pkb{position:relative;height:250px;background:#1c1c1e;border-radius:16px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.pk{position:absolute;top:0;touch-action:none;display:flex;align-items:flex-end;justify-content:center;font-weight:700}
+.pk.w{height:100%;background:linear-gradient(#fafafa,#e9e9ee);border:1px solid #1c1c1e;border-radius:0 0 8px 8px;color:#6c6c70;font-size:17px;padding-bottom:12px;box-sizing:border-box}
+.pk.w.on{background:linear-gradient(var(--blue),color-mix(in srgb,var(--blue) 55%,#fff));color:#fff}
+.pk.b{height:60%;background:linear-gradient(#3a3a3c,#000);z-index:2;border-radius:0 0 6px 6px;color:#aeaeb2;font-size:10.5px;line-height:1.25;text-align:center;padding-bottom:8px;box-sizing:border-box}
+.pk.b.on{background:linear-gradient(var(--blue),#0040dd);color:#fff}
+.pk span{pointer-events:none}
+.hidenames .pk span{visibility:hidden}
 </style></head><body>
 <main id="view"></main><nav id="tabs"></nav><div id="modal"></div><div id="toast"></div>
 <script>/* ===== Notejakten: tegnemotor (noter, tangenter, gitar) ===== */
@@ -1234,6 +1243,7 @@ function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTi
 var TABS=[
  {id:'learn',t:'Lær',i:'<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'},
  {id:'practice',t:'Øv',i:'<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>'},
+ {id:'piano',t:'Piano',i:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/><path d="M7.5 5v7M12 5v7M16.5 5v7" stroke-width="2.6"/>'},
  {id:'ref',t:'Oppslag',i:'<path d="M5 4h13a1 1 0 011 1v14a1 1 0 01-1 1H7a2 2 0 01-2-2V4z"/><path d="M5 17a2 2 0 012-2h12"/>'},
  {id:'progress',t:'Fremgang',i:'<path d="M5 20V11M12 20V4M19 20v-6"/>'}
 ];
@@ -1243,7 +1253,7 @@ function renderTabs(){
 function render(keepScroll){
  renderTabs();
  var y=window.scrollY;
- ({learn:viewLearn,practice:viewPractice,ref:viewRef,progress:viewProgress})[ST.tab]();
+ ({learn:viewLearn,practice:viewPractice,piano:viewPiano,ref:viewRef,progress:viewProgress})[ST.tab]();
  window.scrollTo(0,keepScroll?y:0);
 }
 function chead(c){var d=chProg(c);return '<div class="chead c-'+c.color+'"><span class="ic">'+c.icon+'</span><div><div class="ct">Kapittel '+c.id+': '+c.title+'</div><div class="cs">'+c.sub+'</div></div><span class="cp">'+d+'/'+c.lessons.length+'</span></div>'}
@@ -1517,5 +1527,59 @@ document.addEventListener('click',function(e){
 },true);
 modal.addEventListener('click',function(e){var t=e.target.closest('[data-act="close"]');if(t&&t.classList.contains('xb')){e.stopPropagation();askQuit()}},true);
 render();
+
+/* ---------- piano (lyd) ---------- */
+var AC=null,voices={},showNames=true;
+var PKEYS=[['C',0,'w'],['C♯',1,'b','D♭'],['D',2,'w'],['D♯',3,'b','E♭'],['E',4,'w'],['F',5,'w'],['F♯',6,'b','G♭'],['G',7,'w'],['G♯',8,'b','A♭'],['A',9,'w'],['A♯',10,'b','B♭'],['B',11,'w'],['C',12,'w']];
+function viewPiano(){
+ var wk=PKEYS.filter(function(k){return k[2]==='w'}),w=100/wk.length,wi=0,h='';
+ h+='<h1 class="large">Piano</h1><p class="lead">Trykk på tangentene og hør tonene. Du kan trykke flere samtidig, eller dra fingeren over tangentene.</p><div class="pkb" id="pkb">';
+ PKEYS.forEach(function(k){
+  if(k[2]==='w'){h+='<div class="pk w" data-s="'+k[1]+'" style="left:'+(wi*w)+'%;width:'+w+'%"><span>'+k[0]+'</span></div>';wi++}
+  else h+='<div class="pk b" data-s="'+k[1]+'" style="left:'+((wi)*w-w*.3)+'%;width:'+(w*.6)+'%"><span>'+k[0]+'<br>'+k[3]+'</span></div>';
+ });
+ h+='</div><div class="group" style="margin-top:18px"><label class="row static"><span class="rt"><b>Vis tonenavn</b></span><input type="checkbox" class="sw" data-act="names"'+(showNames?' checked':'')+'></label></div>';
+ h+='<div class="sechead">Prøv selv</div><div class="group"><button class="row" data-act="playseq" data-seq="C,D,E,F,G,A,B,C"><span class="rt"><b>Spill C-dur-skalaen</b><small>Hør hvordan den klinger opp</small></span><span class="chev">›</span></button><button class="row" data-act="playchord" data-ch="0,4,7"><span class="rt"><b>C-dur-akkord</b><small>C – E – G</small></span><span class="chev">›</span></button><button class="row" data-act="playchord" data-ch="0,3,7"><span class="rt"><b>C-moll-akkord</b><small>C – E♭ – G</small></span><span class="chev">›</span></button><button class="row" data-act="playchord" data-ch="0,4,7,10"><span class="rt"><b>C7-akkord</b><small>C – E – G – B♭</small></span><span class="chev">›</span></button></div><p class="foot">Hører du ingenting? Sjekk at lyden er på og at stillebryteren på siden av telefonen ikke er slått på.</p>';
+ view.innerHTML=h;view.classList.toggle('hidenames',!showNames);
+ var kb=$('pkb');
+ kb.addEventListener('pointerdown',pDown);kb.addEventListener('pointermove',pMove);
+ ['pointerup','pointercancel','pointerleave'].forEach(function(t){kb.addEventListener(t,pUp)});
+ kb.addEventListener('contextmenu',function(e){e.preventDefault()});
+}
+function keyAt(x,y){var e=document.elementFromPoint(x,y);return e&&e.closest?e.closest('.pk'):null}
+var ptr={};
+function pDown(e){var k=keyAt(e.clientX,e.clientY);if(!k)return;e.preventDefault();ensureAudio();ptr[e.pointerId]=k;noteOn(+k.dataset.s,k)}
+function pMove(e){var cur=ptr[e.pointerId];if(!cur)return;var k=keyAt(e.clientX,e.clientY);if(k&&k!==cur){noteOff(+cur.dataset.s,cur);ptr[e.pointerId]=k;noteOn(+k.dataset.s,k)}}
+function pUp(e){var cur=ptr[e.pointerId];if(!cur)return;noteOff(+cur.dataset.s,cur);delete ptr[e.pointerId]}
+var silent=null;
+function ensureAudio(){
+ if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();
+  var comp=AC.createDynamicsCompressor();comp.connect(AC.destination);AC.out=AC.createGain();AC.out.gain.value=.5;AC.out.connect(comp);
+  try{silent=document.createElement('audio');silent.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';silent.loop=true;silent.setAttribute('playsinline','');silent.play().catch(function(){})}catch(x){}}
+ if(AC.state==='suspended')AC.resume();
+}
+function freq(s){return 261.6256*Math.pow(2,s/12)}
+function noteOn(s,el){
+ if(!AC)return;var id=s+'_'+(el?'k':'x')+Math.random();
+ if(el){el.classList.add('on');el._v=el._v||[]}
+ var t=AC.currentTime,f=freq(s),g=AC.createGain(),o=[];
+ // elektrisk pianoklang: grunntone + overtoner med ulik nedtoning
+ [[1,.6,'sine'],[2,.22,'sine'],[3,.08,'triangle'],[4,.04,'sine']].forEach(function(p){
+  var os=AC.createOscillator(),og=AC.createGain();os.type=p[2];os.frequency.value=f*p[0];og.gain.value=p[1];os.connect(og);og.connect(g);os.start(t);o.push(os)});
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.012);g.gain.exponentialRampToValueAtTime(.35,t+.4);
+ g.connect(AC.out);
+ var v={g:g,o:o};if(el)el._v.push(v);return v;
+}
+function noteOff(s,el){
+ if(!AC||!el||!el._v)return;el.classList.remove('on');
+ var t=AC.currentTime;el._v.forEach(function(v){v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(Math.max(v.g.gain.value,.0001),t);v.g.gain.exponentialRampToValueAtTime(.0001,t+.35);v.o.forEach(function(x){x.stop(t+.4)})});el._v=[];
+}
+function flash(s,dur){var el=document.querySelector('.pk[data-s="'+s+'"]');if(!el)return;noteOn(s,el);setTimeout(function(){noteOff(s,el)},dur)}
+document.addEventListener('click',function(e){
+ var t=e.target.closest('[data-act]');if(!t)return;var a=t.dataset.act;
+ if(a==='playseq'){ensureAudio();var N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};t.dataset.seq.split(',').forEach(function(n,i){setTimeout(function(){flash(N[n]+(i===7?12:0),380)},i*420)})}
+ else if(a==='playchord'){ensureAudio();var cs=t.dataset.ch.split(',').map(Number);cs.forEach(function(s){flash(s,1300)})}
+});
+document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.act==='names'){showNames=t.checked;view.classList.toggle('hidenames',!showNames)}});
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script></body></html>
