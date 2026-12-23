@@ -1581,7 +1581,6 @@ document.addEventListener('click',function(e){
  if(t&&(t.dataset.act==='stay'||t.dataset.act==='reset')){al.innerHTML=''}
 },true);
 modal.addEventListener('click',function(e){var t=e.target.closest('[data-act="close"]');if(t&&t.classList.contains('xb')){e.stopPropagation();askQuit()}},true);
-render();
 
 /* ---------- lyd ---------- */
 var AC=null,silent=null;
@@ -1769,5 +1768,7 @@ document.addEventListener('change',function(e){var t=e.target,a=t.dataset&&t.dat
  if(a==='names'){showNames=t.checked;view.classList.toggle('hidenames',!showNames)}
  else if(a==='rsw')RH.swing=t.checked;else if(a==='rsound')RH.sound=t.checked;else if(a==='rchd')RH.chords=t.checked;else if(a==='rclk')RH.click=t.checked;
 });
+if(!{learn:1,practice:1,piano:1,ref:1,progress:1}[ST.tab])ST.tab='learn';
+render();
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script></body></html>
